@@ -86,6 +86,10 @@ test('missing links stay published and labelled for fourteen days; repeated chec
  await db.sql("update public.repo_missing_since set since=now()-interval '14 days'+interval '1 hour'");
  await check('github.com/a/grace');
  const [clock]=await db.sql('select since from public.repo_missing_since');
+ const starts=await db.sql("select actor, details from public.activity_log where action='addon.link_unavailable'");
+ assert.equal(starts.length,1);
+ assert.equal(starts[0].actor,null);
+ assert.equal(Date.parse(starts[0].details.eligible_at)-Date.parse(starts[0].details.missing_since),14*24*60*60*1000);
  await assert.rejects(db.as(alice,q=>q("update public.addons set unavailable_links='{}' where id=$1",[live.id])),/permission denied/);
  await db.as(alice,q=>q("update public.addons set description='An ordinary description edit during the grace period.' where id=$1",[live.id]));
  assert.deepEqual((await db.sql('select since from public.repo_missing_since'))[0],clock);
@@ -95,17 +99,22 @@ test('missing links stay published and labelled for fourteen days; repeated chec
  await check('github.com/a/grace');
  assert.equal((await retire(['github.com/a/grace']))[0].result.addons_removed,1);
  assert.equal((await db.sql('select addon from public.addon_trash'))[0].addon.id,live.id);
+ const [retirement]=await db.sql("select details from public.activity_log where action='addon.retire_link'");
+ assert.equal(retirement.details.url,'https://github.com/a/grace');
+ assert.equal(retirement.details.addon_moved_to_trash,true);
+ assert.ok(Date.parse(retirement.details.confirmed_at)-Date.parse(retirement.details.missing_since)>=14*24*60*60*1000);
 });
 
-test('successful checks clear the warning and reset the grace period without activity log edits',async()=>{
+test('successful checks clear the warning and reset the grace period and log the availability transitions',async()=>{
  await post(db,alice,addon('Return','https://github.com/a/return'));
- const before=await db.sql('select count(*)::int as n from public.activity_log');
  await check('github.com/a/return');
  await age();
  await check('github.com/a/return',false);
  assert.deepEqual(await db.sql('select * from public.repo_missing_since'),[]);
  assert.deepEqual((await db.sql('select unavailable_links from public.addons'))[0].unavailable_links,[]);
- assert.deepEqual(await db.sql('select count(*)::int as n from public.activity_log'),before);
+ assert.deepEqual((await db.sql("select action from public.activity_log where addon_id is not null order by id")).map(row=>row.action),[
+  'addon.create','addon.link_unavailable','addon.link_recovered'
+ ]);
  await check('github.com/a/return');
  assert.equal((await retire(['github.com/a/return']))[0].result.links_removed,0);
 });
