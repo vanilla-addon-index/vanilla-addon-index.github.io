@@ -60,8 +60,9 @@ jobs:
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         if: steps.ready.outputs.go
         with:
-          # Uses Auth v2.198.0, which includes the hosted SAML schema migration.
-          version: 3.2.0
+          # Pins a CLI build with Auth v2.199.0, matching the custom OAuth provider
+          # columns in the hosted dump.
+          version: 3.5.0-beta.6
 
       - name: Back up and encrypt
         if: steps.ready.outputs.go
