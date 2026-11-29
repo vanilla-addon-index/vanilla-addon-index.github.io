@@ -76,8 +76,11 @@
 
 	// The author is the one the link names, which is what approving publishes.
 	function gaps(item: QueueItem) {
-		const missing: string[] = ['category'];
-		if (!linkAuthor(item.url)) missing.push('author');
+		const missing: string[] = [];
+		if (!item.returned_link || (item.entry_type !== 'dll' && !(CATEGORIES as readonly string[]).includes(item.category))) {
+			missing.push('category');
+		}
+		if (!(item.returned_link?.author || linkAuthor(item.url))) missing.push('author');
 		if (!item.description.trim()) missing.push('description');
 		if (!item.url.trim()) missing.push('link');
 		return missing;

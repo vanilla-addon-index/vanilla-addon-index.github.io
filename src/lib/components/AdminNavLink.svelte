@@ -15,7 +15,7 @@
 	onDestroy(clearAdminBadges);
 </script>
 
-<a href={resolve(counts.reports ? '/admin/reports' : counts.edits ? '/admin/edits' : '/admin/import')} class="btn">
+<a href={resolve('/admin/import')} class="btn">
 	Admin
 	{#if pending}
 		<span class="text-accent" aria-label="{pending} items waiting">{pending}</span>

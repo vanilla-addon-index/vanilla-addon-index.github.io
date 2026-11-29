@@ -45,6 +45,7 @@ test('the header and moderation tabs share one badge request until it expires', 
 	await page.goto('/admin/log');
 	const total = page.locator('header').getByRole('link', { name: /^Admin/ });
 	await expect(total).toHaveText('Admin 30');
+	await expect(total).toHaveAttribute('href', '/admin/import');
 	const tabs = page.getByRole('navigation', { name: 'Admin', exact: true });
 	for (const label of ['Import 16', 'Reports 3', 'Edit reviews 11', 'Grouped addons', 'Log', 'Trash', 'Users']) {
 		await expect(tabs.getByRole('link', { name: label, exact: true })).toBeVisible();
@@ -72,10 +73,12 @@ test('the report a member sent shows up, with a count on the Admin button, and c
 	await loginAs(page, 'admin');
 	const admin = page.getByRole('navigation').getByRole('link', { name: /^Admin/ });
 	// The member tests leave one report and one link suggestion for review.
-	await expect(admin).toHaveAttribute('href', '/admin/reports');
+	await expect(admin).toHaveAttribute('href', '/admin/import');
 	const before = Number(await admin.locator('[aria-label$="items waiting"]').textContent());
 	await admin.click();
-	await expect(page).toHaveURL(/\/admin\/reports/);
+	await expect(page).toHaveURL(/\/admin\/import$/);
+	await page.getByRole('navigation', { name: 'Admin', exact: true }).getByRole('link', { name: /^Reports/ }).click();
+	await expect(page).toHaveURL(/\/admin\/reports$/);
 
 	const report = page.locator('article[id^="report-"]').filter({ hasText: 'QuestHelper' });
 	await expect(report.getByText('Harmful or malicious')).toBeVisible();
@@ -84,7 +87,7 @@ test('the report a member sent shows up, with a count on the Admin button, and c
 	await report.getByRole('button', { name: 'Dismiss' }).click();
 	await expect(page.getByText('No reports are waiting.')).toBeVisible();
 	await expect(admin).toHaveText(`Admin ${before - 1}`);
-	await expect(admin).toHaveAttribute('href', '/admin/edits');
+	await expect(admin).toHaveAttribute('href', '/admin/import');
 	expect(reads).toBe(2);
 });
 

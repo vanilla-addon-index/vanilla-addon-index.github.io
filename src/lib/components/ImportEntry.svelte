@@ -58,12 +58,12 @@
 		if (selected) void findReadmeImages();
 	});
 
-	// New pages always start without a category, including older queued guesses.
+	// Returned links carry the previously reviewed category. Fresh imports still need a category choice.
 	const original = $derived({
 		name: item.name.slice(0, 60),
-		category: '',
+		category: item.returned_link && (CATEGORIES as readonly string[]).includes(item.category) ? item.category : '',
 		entry_type: (item.entry_type ?? 'addon') as 'addon' | 'dll',
-		author: linkAuthor(item.url),
+		author: item.returned_link?.author || linkAuthor(item.url),
 		description: item.description,
 		images: [...new Set([...item.images, ...readmeImages])].slice(0, MAX_IMAGES)
 	});
@@ -339,6 +339,9 @@
 					<p class="font-semibold text-muted">Repository</p>
 					<a href={item.url} target="_blank" rel="noopener nofollow" class="[overflow-wrap:anywhere] text-accent hover:underline">{item.url}</a>
 				</div>
+				{#if item.returned_link?.note}
+					<p class="text-sm text-muted">Download note · {item.returned_link.note}</p>
+				{/if}
 				{#if draft.images.length}
 					<ul class="mt-1 flex flex-wrap gap-1.5">
 						{#each draft.images as image (image)}
