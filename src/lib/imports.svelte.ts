@@ -10,6 +10,7 @@ import { isWikiPage } from './import-review.ts';
 export interface QueueItem extends Candidate {
 	entry_type?: 'addon' | 'dll';
 	source?: string;
+	returned_link?: { author: string; note: string } | null;
 	id: number;
 	sort_name?: string;
 	rejected_by_owner: boolean;
@@ -92,7 +93,7 @@ export async function loadQueue(refreshCounts = true, more = false) {
 	const updateBadge = refreshCounts ? trackImportBadge() : undefined;
 	try {
 		let rows = client().from(decided ? 'decided_imports' : 'pending_imports')
-			.select('id,sort_name,key,url,name,description,images,alts,category,obsolete,parent,group_key,status,problem,readme_checked_at,rejected_by_owner,wiki_source,wiki_recommended,source,entry_type' +
+			.select('id,sort_name,key,url,name,description,images,alts,category,obsolete,parent,group_key,status,problem,readme_checked_at,rejected_by_owner,wiki_source,wiki_recommended,source,entry_type,returned_link' +
 				(decided ? '' : ',mirror_source,mirror_addon_id,mirror_source_unavailable,same_name_count,review_bucket,review_stats'));
 		if (!decided) rows = rows.eq('status', 'pending');
 		if (view === 'all' || view === 'mirrors') rows = rows.eq('repository_missing', false);

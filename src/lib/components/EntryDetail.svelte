@@ -9,6 +9,7 @@
 		currentCatalogueLoad,
 		deleteAddon,
 		deleteDownloadLink,
+		requeuePublishedLink,
 		ensureCatalogue,
 		fetchAddon,
 		findAddon,
@@ -167,6 +168,30 @@
 				separateName = '';
 			}
 		}, 'Download link deleted.');
+	}
+	async function requeueLink(url: string) {
+		if (!addon || updatingDownloads) return;
+		const { id, shared, versions } = addon;
+		const address = slug;
+		const expectTrash = versions.length === 1 && !shared;
+		const confirmed = await ask({
+			title: 'Return this download link to the import queue?',
+			body: `${url} will be removed from this page and queued for review. ${expectTrash
+				? 'The page will move to Trash.'
+				: 'The page will stay public.'}`,
+			action: 'Return to import queue',
+			danger: true
+		});
+		if (!confirmed || addon?.id !== id) return;
+		await runTool('downloads', async () => {
+			const trashed = await requeuePublishedLink(id, url, expectTrash);
+			if (trashed && slug === address) {
+				await goto(resolve('/admin/import'));
+			} else if (addon?.id === id && renameLink === url) {
+				renameLink = '';
+				separateName = '';
+			}
+		}, 'Download link returned to the import queue.');
 	}
 	let report = $state<ReturnType<typeof ReportDialog>>();
 
@@ -412,7 +437,7 @@
 
 					{#key addon.id}
 						<details class="admin-tool" data-download-settings>
-							<summary>{@render toolHeading('Download links', 'Pin, separate, or delete links', String(addon.versions.length))}</summary>
+							<summary>{@render toolHeading('Download links', 'Pin, separate, delete, or requeue links', String(addon.versions.length))}</summary>
 							<div class="tool-body">
 								{#if !addon.versions.length}<p class="text-sm text-muted">No download links to manage.</p>{/if}
 								{#each addon.versions as version (version.url)}
@@ -424,7 +449,10 @@
 											<button class="btn" disabled={updatingDownloads} onclick={() => changePin(addon.id, version.url, pinned)}>{pinned ? 'Unpin' : 'Pin'}</button>
 											{#if addon.versions.length > 1}
 												<button class="btn" disabled={updatingDownloads} onclick={() => { renameLink = ''; separateName = ''; void separate(version.url); }}>Separate addon</button>
-												<button class="btn btn-danger" disabled={updatingDownloads} onclick={() => deleteLink(version.url)}>Delete link</button>
+											{/if}
+											<button class="btn" disabled={updatingDownloads} onclick={() => requeueLink(version.url)}>Return to import queue</button>
+											{#if addon.versions.length > 1}
+												<button class="btn btn-danger mr-1.5 ml-auto shrink-0 text-danger" disabled={updatingDownloads} onclick={() => deleteLink(version.url)}>Delete link</button>
 											{/if}
 										</div>
 										{#if renameLink === version.url}

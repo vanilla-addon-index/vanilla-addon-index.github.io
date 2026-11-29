@@ -501,6 +501,19 @@ export const ungroupAddon = (id: number) => groupCall('ungroup_addon', { target:
 export const setMain = (id: number) => groupCall('set_main', { target: id });
 export const pinLink = (id: number, link: string | null) => groupCall('pin_addon_link', { target: id, link });
 export const deleteDownloadLink = (id: number, link: string) => groupCall('delete_addon_link', { target: id, link });
+export async function requeuePublishedLink(id: number, link: string, expectTrash: boolean) {
+	if (!supabase) throw new Error('Database is not configured.');
+	const { data: trashed, error } = await supabase.rpc('requeue_published_link', { target: id, link, expect_trash: expectTrash });
+	if (error) throw new Error(explain(error));
+	if (trashed) {
+		store.addons = store.addons.filter(addon => addon.id !== id);
+		writeGone([...readGone(), id]);
+		changeCachedAddon(id);
+	}
+	refreshAdminBadges({ afterAction: true });
+	await loadAddons();
+	return trashed === true;
+}
 export const mergeAddons = (source: number, target: number) => groupCall('merge_addons', { source_id: source, target_id: target });
 
 /** The poster's request that an addon be grouped as a version of another, for an admin to decide. */
