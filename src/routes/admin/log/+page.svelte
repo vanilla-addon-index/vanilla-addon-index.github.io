@@ -484,6 +484,7 @@
 					<span class="font-normal text-muted">{actionText(entry)}</span>
 					{entry.action === 'user.autosuspend' ? entry.details?.reason : entry.subject}
 					{actionTarget(entry)}
+					{#if entry.details?.addon_moved_to_trash}<span class="font-normal text-muted">and moved it to Trash</span>{/if}
 					{#if entry.details?.trashed}<span class="font-normal text-muted">and trashed their addons</span>{/if}
 				{/snippet}
 				{#snippet badges()}
@@ -551,7 +552,16 @@
 							{:else if active === entry.id}
 								<p class="text-sm text-muted" role="status">Recovering…</p>
 							{/if}
-							{#if reportReason}
+								{#if details?.missing_since}
+								<p class="text-muted">First detected unavailable · {when(details.missing_since)}</p>
+							{/if}
+							{#if details?.eligible_at}
+								<p class="text-muted">Eligible for retirement if still unavailable · {when(details.eligible_at)}</p>
+							{/if}
+							{#if details?.confirmed_at}
+								<p class="text-muted">Confirmed still unavailable · {when(details.confirmed_at)}</p>
+							{/if}
+						{#if reportReason}
 								<p class="text-muted">{details?.report_id ? `Report #${details.report_id} · ` : ''}{reportReason}</p>
 							{/if}
 							{#if details?.request_id}

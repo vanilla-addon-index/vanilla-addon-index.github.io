@@ -201,7 +201,7 @@
 			<ReviewQueueRow
 				rowId={'trash-' + entry.id}
 				title={entry.name}
-				subtitle={(entry.deleted_by_name ?? 'Unknown account') + ' · ' + date(entry.deleted_at)}
+				subtitle={(entry.deleted_by_name ?? 'System') + ' · ' + date(entry.deleted_at)}
 				selected={selected?.id === entry.id}
 				collapsible
 				onselect={() => (selectedId = selectedId === entry.id ? undefined : entry.id)}
@@ -212,7 +212,7 @@
 				{/snippet}
 				{#if selected?.id === entry.id}
 					<p class="text-sm text-muted">
-						{REASONS[entry.reason]} by <UserLink name={entry.deleted_by_name} fallback="an unknown account" class={entry.deleted_by_name ? 'text-accent' : ''} />
+						{REASONS[entry.reason]} by <UserLink name={entry.deleted_by_name} fallback="System" class={entry.deleted_by_name ? 'text-accent' : ''} />
 					</p>
 					<div class="mt-2 flex flex-wrap items-center gap-2" role="group" aria-label="Entry actions">
 						<button class="btn btn-primary py-1" disabled={working || loading} onclick={() => restore(entry)}>Restore</button>

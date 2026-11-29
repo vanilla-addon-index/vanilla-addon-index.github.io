@@ -36,6 +36,10 @@ export interface LogEntry {
 		reason?: string;
 		trashed?: boolean;
 		url?: string;
+		missing_since?: string;
+		eligible_at?: string;
+		confirmed_at?: string;
+		addon_moved_to_trash?: boolean;
 		// For deletes: where in the trash the addon went.
 		trash_id?: number;
 		// For group changes: how the addons involved were grouped before, which is what
@@ -92,6 +96,8 @@ export const ACTION_TEXT: Record<string, string> = {
 	'addon.delete': 'deleted',
 	'addon.merge': 'merged away',
 	'addon.split': 'moved a download link from',
+	'addon.link_unavailable': 'marked a download link as currently unavailable for',
+	'addon.link_recovered': 'cleared the download link warning for',
 	'addon.retire_link': 'retired an unavailable download link for',
 	'addon.purge': 'trashed (with a ban)',
 	'addon.restore': 'restored',
