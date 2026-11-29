@@ -4,8 +4,7 @@
 
 ## Local environment
 
-Use Node.js 24, Git and Docker. The package supports Node 22.18 and newer;
-production workflows use Node 24.
+Use Node.js 26, Git and Docker. CI and production workflows also use Node 26.
 
 ```sh
 npm ci

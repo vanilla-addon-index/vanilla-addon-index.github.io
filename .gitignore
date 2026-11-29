@@ -12,6 +12,8 @@ node_modules
 .DS_Store
 Thumbs.db
 desktop.ini
+.directory
+.fuse_hidden*
 
 # Local environment values, including test credentials. Only the example is source.
 .env
@@ -88,6 +90,13 @@ supabase/snippets
 
 # Full backups of the hosted database (scripts/backup.mjs). Private data: never commit.
 /backups
+
+# Archives and extraction directory used by the backup restore guide.
+backup.tar.gz
+backup.tar.gz.gpg
+backup-*.tar.gz
+backup-*.tar.gz.gpg
+/recovery/
 
 # Database copies can also be written to an explicitly chosen file outside /backups.
 # Keep SQL source migrations; dumps (including compressed/encrypted copies) stay local.

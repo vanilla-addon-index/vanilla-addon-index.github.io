@@ -24,7 +24,7 @@ for the data flow and freshness limits.
 
 ## Run locally
 
-Use Node.js 24 and a running Docker installation.
+Use Node.js 26 and a running Docker installation.
 
 ```sh
 npm ci

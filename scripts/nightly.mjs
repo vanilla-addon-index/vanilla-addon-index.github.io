@@ -533,7 +533,9 @@ async function checkOtherHosts() {
 	// repository responses persist independently of branch results in the existing private cache.
 	const forgeRequests = createForgeRequests({
 		previous: elsewhere.flatMap((r) => r.cache?.http?.endpoint === forgeRepositoryEndpoint(r.place) ? [r.cache.http] : []),
-		observe: (url) => metrics.observe(new URL(url).hostname === 'gitlab.com' ? 'GitLab' : new URL(url).hostname === 'codeberg.org' ? 'Codeberg' : 'Gitea'),
+		observe: (url) => metrics.observe({
+			'gitlab.com': 'GitLab', 'codeberg.org': 'Codeberg', 'gitea.com': 'Gitea', 'octowow.st': 'OctoWoW repository checks'
+		}[new URL(url).hostname] ?? 'Other hosts'),
 		hit: cacheHit
 	});
 
