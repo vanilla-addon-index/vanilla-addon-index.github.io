@@ -104,3 +104,72 @@ test('rate-limit cooldown failures count no HTTP attempts when the host was not 
 	assert.equal(observed[1].failedAttempts, 0);
 	assert.ok(observed.every((m) => m.failed && m.rateLimited && m.retries === 0));
 });
+
+const octowow = 'https://octowow.st/git/api/v1/repos';
+
+test('OctoWoW discovery and repository checks share pacing without delaying other hosts', async () => {
+	let clock = 0;
+	const calls = [];
+	const sleepers = [];
+	const request = createRequester({
+		now: () => clock,
+		sleep: () => new Promise(resolve => sleepers.push(resolve)),
+		fetcher: async (endpoint) => {
+			calls.push([endpoint, clock]);
+			return new Response('{}');
+		}
+	});
+	const requests = [octowow + '/search', url, octowow + '/owner/addon', octowow + '/owner/addon/commits'];
+	const pending = requests.map(endpoint => request(endpoint, { read: json }));
+	for (const time of [5_000, 10_000]) {
+		clock = time;
+		sleepers.splice(0).forEach(resolve => resolve());
+		await Promise.resolve();
+	}
+	await Promise.all(pending);
+	assert.deepEqual(calls, requests.map((endpoint, i) => [endpoint, [0, 0, 5_000, 10_000][i]]));
+});
+
+test('OctoWoW retries after a headerless 429 and defers the host after another 429', async () => {
+	let clock = 0;
+	const calls = [];
+	const request = createRequester({
+		now: () => clock,
+		sleep: async (ms) => { clock += ms; },
+		fetcher: async (endpoint) => {
+			calls.push([endpoint, clock]);
+			return endpoint === url ? new Response('{}') : new Response('', { status: 429 });
+		}
+	});
+	await assert.rejects(request(octowow + '/search', { read: json }), /Remaining OctoWoW checks deferred/);
+	clock += 120_000;
+	await assert.rejects(request(octowow + '/owner/addon', { read: json }), /deferred for this run/);
+	await request(url, { read: json });
+	assert.deepEqual(calls, [[octowow + '/search', 0], [octowow + '/search', 60_000], [url, 180_000]]);
+});
+
+test('OctoWoW honours Retry-After when the retry fits the run budget', async () => {
+	for (const deadline of [40_000, 50_000]) {
+		let clock = 0;
+		const calls = [];
+		const request = createRequester({
+			now: () => clock,
+			octowowDeadline: deadline,
+			sleep: async (ms) => { clock += ms; },
+			fetcher: async () => {
+				calls.push(clock);
+				return calls.length === 1
+					? new Response('', { status: 429, headers: { 'retry-after': '15' } })
+					: new Response('{}');
+			}
+		});
+		const result = request(octowow, { read: json });
+		if (deadline === 40_000) {
+			await assert.rejects(result, /request budget exhausted/);
+			assert.deepEqual(calls, [0]);
+		} else {
+			await result;
+			assert.deepEqual(calls, [0, 15_000]);
+		}
+	}
+});

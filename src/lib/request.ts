@@ -14,10 +14,10 @@ export class RequestFailure extends Error {
 export function rateLimitFailure(response: Response, message = 'API rate limit reached', now = Date.now()): RequestFailure {
 	const retry = response.headers.get('retry-after');
 	const seconds = retry === null ? NaN : Number(retry);
-	const after = retry === null ? 0 : Number.isFinite(seconds) ? seconds * 1000 : Date.parse(retry) - now;
+	const after = retry === null ? NaN : Number.isFinite(seconds) ? seconds * 1000 : Date.parse(retry) - now;
 	const reset = response.headers.get('x-ratelimit-remaining') === '0'
 		? Number(response.headers.get('x-ratelimit-reset')) * 1000 - now + 1000 : 0;
-	return new RequestFailure(message, true, Math.max(after || 0, reset || 0, after || reset ? 0 : 60_000), true);
+	return new RequestFailure(message, true, Math.max(0, Number.isFinite(after) ? after : reset > 0 ? 0 : 60_000, reset || 0), true);
 }
 
 export interface RequestMetrics {
@@ -43,29 +43,58 @@ interface Options<T> {
 	accept?: number[];
 }
 
+const OCTOWOW_INTERVAL_MS = 5_000;
+
 export function createRequester({
 	fetcher = (url: string, init: RequestInit) => fetch(url, init),
 	sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
 	now = () => Date.now(),
 	random = () => Math.random(),
-	maxRetryDelayMs = 60_000
+	maxRetryDelayMs = 60_000,
+	octowowDeadline = Infinity
 } = {}) {
 	// A long reset must also stop later batches from immediately hitting the same host.
 	const blockedUntil = new Map<string, number>();
+	let nextOctowowRequest = 0;
+	let octowowCoolingDown = false;
+	let octowowDeferral: string | undefined;
 	return async function request<T>(url: string, { init = {}, read, errorMessage, observe, timeoutMs = 30_000, attempts = 3, accept = [] }: Options<T>): Promise<T> {
-		const host = new URL(url).origin;
+		const { origin: host, hostname } = new URL(url);
+		const octowow = hostname === 'octowow.st';
 		const started = now();
 		const metrics: RequestMetrics = { attempts: 0, retries: 0, failedAttempts: 0, failed: true, rateLimited: false, durationMs: 0, retryDelayMs: 0 };
 		try {
 			for (let attempt = 1; ; attempt++) {
 				const blocked = (blockedUntil.get(host) ?? 0) - now();
-				if (blocked > maxRetryDelayMs) {
+				if (!octowow && blocked > maxRetryDelayMs) {
 					metrics.rateLimited = true;
 					throw new RequestFailure(`${host} is rate limited beyond this request's retry budget.`);
 				}
-				if (blocked > 0) {
+				if (!octowow && blocked > 0) {
 					metrics.retryDelayMs += blocked;
 					await sleep(blocked);
+				}
+				if (octowow) {
+					// Recheck after waiting so concurrent calls cannot leave in a burst.
+					for (;;) {
+						init.signal?.throwIfAborted();
+						const current = now();
+						const cooldown = blockedUntil.get(host) ?? 0;
+						const ready = Math.max(nextOctowowRequest, cooldown);
+						if (ready - current > maxRetryDelayMs || Math.max(current, ready) + timeoutMs > octowowDeadline) {
+							octowowDeferral ??= 'OctoWoW checks deferred for this run: request budget exhausted.';
+						}
+						if (octowowDeferral) {
+							metrics.rateLimited = octowowCoolingDown;
+							throw new RequestFailure(octowowDeferral);
+						}
+						if (ready <= current) {
+							nextOctowowRequest = current + OCTOWOW_INTERVAL_MS;
+							break;
+						}
+						metrics.retryDelayMs += Math.max(0, cooldown - current);
+						await sleep(ready - current);
+					}
 				}
 				metrics.attempts++;
 				metrics.retries = Math.max(0, metrics.attempts - 1);
@@ -96,6 +125,7 @@ export function createRequester({
 						}
 						return read(response);
 					})()]);
+					if (octowow) octowowCoolingDown = false;
 					metrics.failed = false;
 					return result;
 				} catch (error) {
@@ -107,6 +137,14 @@ export function createRequester({
 					if (failure?.rateLimited) {
 						metrics.rateLimited = true;
 						blockedUntil.set(host, now() + failure.retryAfterMs);
+					}
+					if (octowow && failure?.rateLimited) {
+						if (octowowCoolingDown) {
+							octowowDeferral = `${failure.message} Remaining OctoWoW checks deferred for this run.`;
+							throw new RequestFailure(octowowDeferral);
+						}
+						octowowCoolingDown = true;
+						if (attempt < attempts && !init.signal?.aborted) continue;
 					}
 					if (!failure?.retryable || attempt >= attempts || init.signal?.aborted) throw error;
 					const delay = Math.max(1000 * 2 ** (attempt - 1) + random() * 250,
@@ -125,4 +163,7 @@ export function createRequester({
 	};
 }
 
-export const request = createRequester();
+const octowowBudgetMs = typeof process === 'undefined' ? 0 : Number(process.env.OCTOWOW_REQUEST_BUDGET_MS);
+export const request = createRequester({
+	octowowDeadline: octowowBudgetMs > 0 ? Date.now() + octowowBudgetMs : Infinity
+});
