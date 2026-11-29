@@ -18,18 +18,23 @@ test('returning one grouped download keeps the other download and reapproval res
 		versions: JSON.stringify([version, { url: alternative, note: '' }])
 	}));
 	await call(admin, 'select public.pin_addon_link($1, $2)', [live.id, link]);
-	await db.sql("insert into public.import_queue (url, name, status, addon_id, decided_at) values ($1, 'Old name', 'approved', $2, now())", [link, live.id]);
-	const [{ id }] = await db.sql('select id from public.import_queue');
+	await db.sql(`insert into public.import_queue (url, name, description, images, category, source, status, addon_id, decided_at)
+		values ($1, 'Original fork name', 'The fork description.', array['https://example.com/fork.png'], '', 'OctoWoW', 'approved', $2, now())`, [link, live.id]);
+	const [{ id, name: originalName }] = await db.sql('select id, name from public.import_queue');
 
 	assert.equal(await requeue(admin, live.id, false), false);
 	const [remaining] = await db.sql('select versions, pinned_link from public.addons where id = $1', [live.id]);
 	assert.deepEqual(remaining.versions, [{ url: alternative, note: '' }]);
 	assert.equal(remaining.pinned_link, null);
-	const [pending] = await call(admin, 'select id, name, url, description, returned_link from public.pending_imports');
+	const [pending] = await call(admin, 'select id, name, url, description, images, category, source, returned_link from public.pending_imports');
 	assert.equal(pending.id, id);
-	assert.equal(pending.name, live.name);
+	assert.equal(pending.name, originalName);
 	assert.equal(pending.url, link);
-	assert.equal(pending.description, live.description);
+	assert.equal(pending.description, 'The fork description.');
+	assert.deepEqual(pending.images, ['https://example.com/fork.png']);
+	assert.equal(pending.source, 'OctoWoW');
+	assert.equal(pending.category, live.category);
+	assert.equal(pending.returned_link.author, 'someone');
 	assert.equal(pending.returned_link.note, version.note);
 	await assert.rejects(requeue(admin, live.id, false), /no longer on this page/);
 
