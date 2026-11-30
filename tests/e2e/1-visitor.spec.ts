@@ -1,3 +1,4 @@
+import type { Route } from '@playwright/test';
 import { expect, test } from './test.ts';
 
 // Someone who is not logged in: can read everything public, and nothing else.
@@ -57,6 +58,13 @@ const largeCatalogue = Array.from({ length: 900 }, (_, index) => ({
 	code_update: { date: new Date(Date.UTC(2023, 0, index + 1)).toISOString(), url: '' }
 }));
 
+function replyWithAddons(route: Route, addons: { slug: string }[]) {
+	const params = new URL(route.request().url()).searchParams;
+	const slug = params.get('or')?.match(/^\(?(?:slug\.eq\.)([^,)]+)/)?.[1];
+	const rows = slug ? addons.filter(addon => addon.slug === slug) : addons;
+	return route.fulfill({ json: rows });
+}
+
 test('search combines filters on one version and picks up live text and group changes', async ({ page }) => {
 	const main = { ...largeCatalogue[400], name: 'Main Edition', versions: [] };
 	const fork = { ...largeCatalogue[800], name: 'Independent Fork', category: 'Unit Frames', versions: [] };
@@ -92,7 +100,7 @@ test('a large catalogue keeps letter jumps, keyboard navigation and Back working
 			}
 		}, true);
 	});
-	await page.route('**/rest/v1/addons?*', route => route.fulfill({ json: largeCatalogue }));
+	await page.route('**/rest/v1/addons?*', route => replyWithAddons(route, largeCatalogue));
 	await page.goto('/?sort=name');
 	const list = page.getByRole('region', { name: 'Addon list', exact: true });
 	const rows = list.locator('a[href^="/addon/"]');
@@ -164,7 +172,7 @@ test('a large catalogue keeps letter jumps, keyboard navigation and Back working
 
 test('a phone can jump across catalogue sections and return to the same scroll position', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
-	await page.route('**/rest/v1/addons?*', route => route.fulfill({ json: largeCatalogue }));
+	await page.route('**/rest/v1/addons?*', route => replyWithAddons(route, largeCatalogue));
 	await page.goto('/');
 	const letters = page.getByRole('navigation', { name: 'Jump to a letter' });
 	await expect(letters).toBeVisible();
@@ -194,7 +202,7 @@ test('Back restores search and sorting, while refresh and the logo reset them', 
 		repo_url: 'https://example.com/addon', versions: [{ url: 'https://example.com/addon', note: '' }],
 		images: [], group_id: null, is_main: false, code_update: null
 	}));
-	await page.route('**/rest/v1/addons?*', route => route.fulfill({ json: addons }));
+	await page.route('**/rest/v1/addons?*', route => replyWithAddons(route, addons));
 	await page.goto('/');
 	const search = page.getByLabel('Search addons');
 	const sort = page.getByRole('combobox', { name: 'Sort by' });
