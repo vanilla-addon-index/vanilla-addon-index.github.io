@@ -117,21 +117,27 @@ test('the cold homepage renders the published catalogue while its one delta requ
 });
 
 test('a published addon checks its downloads and mirrors without loading the catalogue', async ({ page }) => {
-	const mirrorsApi = '/rest/v1/rpc/addon_mirrors';
 	const traffic = await measure(page, url => {
-		if (url.pathname === addonApi) return [published];
-		if (url.pathname === mirrorsApi) return [mirror];
+		if (url.pathname !== addonApi) return;
+		const fields = url.searchParams.get('select')?.split(/,(?![^()]*\))/) ?? [];
+		return [{
+			...Object.fromEntries(Object.entries(published).filter(([key]) => fields.includes(key))),
+			published_mirrors: [{ url: mirror.url, source: mirror.source }]
+		}];
 	});
 	await page.goto(`/addon/${published.slug}`);
 	await expect(page.getByRole('heading', { name: published.name, exact: true })).toBeVisible();
 	await page.getByText('Mirrors (1)', { exact: true }).click();
 	await expect(page.getByRole('link', { name: mirror.url, exact: true })).toBeVisible();
 	await page.waitForLoadState('networkidle');
-	expect(traffic.apiRequests.map(url => url.pathname)).toEqual([addonApi, mirrorsApi]);
+	expect(traffic.apiRequests.map(url => url.pathname)).toEqual([addonApi]);
+	const select = traffic.apiRequests[0].searchParams.get('select');
+	expect(select).toContain('published_mirrors:published_addon_mirrors(url,source)');
+	expect(select).not.toMatch(/\b(?:description|images)\b/);
 	expect(traffic.apiRequests[0].searchParams.get('limit')).toBe('1');
 	expect(traffic.apiRequests[0].searchParams.get('or')).toContain(`slug.eq.${published.slug}`);
 	expect(traffic.staticRequests).not.toContain(catalogue);
-	budget(traffic, { scripts: 34, js: 136_000, html: 5_000, snapshot: 0, api: 1_500 });
+	budget(traffic, { scripts: 34, js: 136_000, html: 5_000, snapshot: 0, api: 1_000 });
 });
 
 test('reloading a recently visited homepage skips the Supabase delta and unchanged cache write', async ({ page }) => {

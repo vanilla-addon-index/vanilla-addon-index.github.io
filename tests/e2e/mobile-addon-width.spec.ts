@@ -28,16 +28,11 @@ test('mirrors have their own collapsed row below the source metadata', async ({ 
 		created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z'
 	};
 	await page.setViewportSize({ width: 320, height: 844 });
-	await page.route('**/rest/v1/addons?*', route => route.fulfill({ json: [addon] }));
-	const response = Promise.withResolvers<void>();
-	await page.route('**/rest/v1/rpc/addon_mirrors', async route => {
-		await response.promise;
-		await route.fulfill({ json: [{ url: mirror, source }] });
-	});
+	await page.route('**/rest/v1/addons?*', route => route.fulfill({
+		json: [{ ...addon, published_mirrors: [{ url: mirror, source }] }]
+	}));
 	await page.goto('/addon/mirror-layout-addon');
-	const next = page.getByRole('link', { name: other, exact: true });
-	await expect(next).toBeVisible();
-	response.resolve();
+	await expect(page.getByRole('link', { name: other, exact: true })).toBeVisible();
 	const toggle = page.getByText('Mirrors (1)', { exact: true });
 	await expect(toggle).toBeVisible();
 	const firstDownload = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: source, exact: true }) });

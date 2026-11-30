@@ -84,6 +84,7 @@
 
 	let mirrorResult = $state.raw<{ id: number; user?: string; rows: AddonMirror[] }>();
 	const mirrors = $derived(
+		!account ? resolved?.live?.published_mirrors ?? [] :
 		mirrorResult && mirrorResult.id === addon?.id && mirrorResult.user === account
 			? mirrorResult.rows : []
 	);
@@ -98,7 +99,7 @@
 	$effect(() => {
 		const id = addon?.id;
 		const user = account;
-		if (!resolved?.live || !id || mirrorVersions === undefined) return;
+		if (!resolved?.live || !user || !id || mirrorVersions === undefined) return;
 		let current = true;
 		// Cached and live addon rows can arrive in quick succession. Keep the
 		// current result visible while refreshing the same addon.
@@ -207,7 +208,8 @@
 		const existing = untrack(() => found);
 		const controller = new AbortController();
 		const { signal } = controller;
-		void fetchAddon(target, signal).catch(() => undefined).then(row => {
+		const publicPage = user ? undefined : { snapshot: untrack(() => publishedHere) || undefined };
+		void fetchAddon(target, signal, publicPage).catch(() => undefined).then(row => {
 			if (signal.aborted) return;
 			const cached = row === undefined && !existing ? findCachedAddon(target) : undefined;
 			checked = {
