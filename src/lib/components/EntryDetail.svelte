@@ -6,6 +6,7 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import {
+		currentCatalogueLoad,
 		deleteAddon,
 		deleteDownloadLink,
 		requeuePublishedLink,
@@ -38,17 +39,10 @@
 	const published = readPublishedAddon();
 	const slug = $derived(page.params.slug);
 	const account = $derived(auth.session?.user.id);
-	let checked = $state.raw<{ slug: string; canonical?: string; account?: string; missing?: boolean; cached?: Addon; live?: Addon }>();
+	let checked = $state.raw<{ slug: string; canonical?: string; account?: string; missing?: boolean; cached?: Addon }>();
 	const resolved = $derived(checked?.account === account && (checked?.slug === slug || checked?.canonical === slug) ? checked : undefined);
 	const publishedHere = $derived(slug && (published?.slug === slug || published?.aliases.includes(slug)) ? published : undefined);
-	const found = $derived.by(() => {
-		if (resolved?.missing) return;
-		const listed = findAddon(slug);
-		const live = resolved?.live;
-		// A catalogue load can finish after the direct lookup using an older snapshot.
-		if (live && (!listed || listed.id !== live.id || listed.updated_at <= live.updated_at)) return live;
-		return listed ?? publishedHere ?? resolved?.cached;
-	});
+	const found = $derived(resolved?.missing ? undefined : findAddon(slug) ?? publishedHere ?? resolved?.cached);
 	// Alias pages also exist in the static build; move the browser to the current address.
 	$effect(() => {
 		if (!resolved || !found || page.url.pathname === entryHref(found)) return;
@@ -83,10 +77,10 @@
 	}
 
 	let mirrorResult = $state.raw<{ id: number; user?: string; rows: AddonMirror[] }>();
+	const publishedMirrors = $derived(addon?.published_mirrors);
 	const mirrors = $derived(
-		!account ? resolved?.live?.published_mirrors ?? [] :
 		mirrorResult && mirrorResult.id === addon?.id && mirrorResult.user === account
-			? mirrorResult.rows : []
+			? mirrorResult.rows : publishedMirrors ?? []
 	);
 	const mirrorVersions = $derived(addon?.versions.map(version => version.url).sort().join('\n'));
 	let inactiveMirrors = $state<{ url: string; decision: 'independent' | 'removed' }[]>([]);
@@ -99,7 +93,8 @@
 	$effect(() => {
 		const id = addon?.id;
 		const user = account;
-		if (!resolved?.live || !user || !id || mirrorVersions === undefined) return;
+		if (!resolved || !id || mirrorVersions === undefined) return;
+		if (!user && publishedMirrors !== undefined) return;
 		let current = true;
 		// Cached and live addon rows can arrive in quick succession. Keep the
 		// current result visible while refreshing the same addon.
@@ -111,7 +106,7 @@
 		const id = addon?.id;
 		inactiveMirrors = []; mirrorUrl = ''; mirrorSource = '';
 		mirrorFormOpen = false; editingMirror = '';
-		if (!resolved?.live || !id || !auth.isAdmin || auth.banned) return;
+		if (!resolved || !id || !auth.isAdmin || auth.banned) return;
 		let current = true;
 		listInactiveMirrorDecisions(id).then(rows => { if (current) inactiveMirrors = rows; })
 			.catch(e => { if (current) error = e.message; });
@@ -200,23 +195,39 @@
 	}
 	let report = $state<ReturnType<typeof ReportDialog>>();
 
-	// Snapshot metadata can paint immediately. Downloads wait for the live row.
+	// Published pages can open without an addons query for visitors. An account needs
+	// current ownership, and an unknown address may have been posted since publication.
 	$effect(() => {
 		const target = slug;
 		const user = account;
 		if (!auth.known || !target || leaving || untrack(() => resolved)) return;
 		const existing = untrack(() => found);
+		if (existing && !user) {
+			checked = { slug: target, canonical: existing.slug };
+			return;
+		}
 		const controller = new AbortController();
 		const { signal } = controller;
-		const publicPage = user ? undefined : { snapshot: untrack(() => publishedHere) || undefined };
-		void fetchAddon(target, signal, publicPage).catch(() => undefined).then(row => {
+		const catalogue = untrack(currentCatalogueLoad);
+		async function check(target: string) {
+			if (catalogue) {
+				await catalogue;
+				if (signal.aborted) return;
+				const row = findAddon(target);
+				if (row) {
+					checked = { slug: target, canonical: row.slug, account: user };
+					return;
+				}
+			}
+			const row = await fetchAddon(target, signal).catch(() => undefined);
 			if (signal.aborted) return;
 			const cached = row === undefined && !existing ? findCachedAddon(target) : undefined;
 			checked = {
-				slug: target, account: user, missing: row === null, live: row ?? undefined,
+				slug: target, account: user, missing: row === null,
 				canonical: (row ?? existing ?? cached)?.slug, cached
 			};
-		});
+		}
+		void untrack(() => check(target));
 		return () => controller.abort();
 	});
 
@@ -311,9 +322,6 @@
 		</div>
 
 		<aside class="min-w-0 space-y-2">
-			{#if !resolved?.live}
-				<p class="panel px-3 py-3 text-muted" role="status">{resolved ? 'Download links could not be verified. Reload to try again.' : 'Checking download links…'}</p>
-			{:else}
 			<div class="panel">
 				<!-- Pinned link first, otherwise newest known code update. -->
 				{#if !addon.versions.length}<p class="px-3 py-3 text-muted">No download links currently listed.</p>{/if}
@@ -366,10 +374,9 @@
 					{/each}
 				</ol>
 			</div>
-			{/if}
 
 			<FavoriteButton addonId={addon.id} />
-            {#if resolved?.live && auth.session && !auth.banned}{#key addon.id + ':' + auth.session.user.id}<AddAddonLink addonId={addon.id} hasLinks={addon.versions.length > 0} />{/key}{/if}
+            {#if resolved && auth.session && !auth.banned}{#key addon.id + ':' + auth.session.user.id}<AddAddonLink addonId={addon.id} hasLinks={addon.versions.length > 0} />{/key}{/if}
             {#if auth.session && addon.shared && access.can_propose && !auth.isAdmin}<a class="btn w-full" href={resolve('/submit')+'?edit='+addon.slug}>Propose edits</a>{/if}
             {#if auth.session && pending && !auth.isAdmin}<div class="panel px-3 py-2 text-sm"><p>Your edit is waiting for admin review.</p><button class="btn mt-2" onclick={withdraw}>Withdraw proposal</button></div>{/if}
 			{#snippet editControls()}
@@ -378,7 +385,7 @@
 					<button class="btn btn-danger" onclick={remove}>Delete</button>
 				</div>
 			{/snippet}
-			{#if resolved?.live && !auth.isAdmin && canEdit(addon.owner)}
+			{#if resolved && !auth.isAdmin && canEdit(addon.owner)}
 				{@render editControls()}
 			{/if}
 
@@ -395,7 +402,7 @@
 					{/if}
 				</p>
 			{/if}
-			{#if resolved?.live && auth.isAdmin}
+			{#if resolved && auth.isAdmin}
 				<section aria-label="Admin controls" class="panel admin-controls mt-4">
 					<header class="admin-header space-y-3 p-4">
 						<div>
