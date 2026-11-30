@@ -58,6 +58,12 @@ const noscript = (html: string) => `<noscript><main class="mx-auto max-w-6xl px-
 const publicColumns = new Set([...PUBLIC_ADDON_COLUMNS.split(','), 'published_mirrors']);
 
 function addonPage(addon: Addon) {
+	const links = (addon.versions ?? (addon.repo_url ? [{ url: addon.repo_url }] : []))
+		.map((v) => `<li><a href="${esc(v.url)}" rel="nofollow">${esc(v.url)}</a>${v.note ? ` ${esc(v.note)}` : ''}</li>`)
+		.join('');
+	const mirrors = (addon.published_mirrors ?? [])
+		.map((mirror) => `<li><a href="${esc(mirror.url)}" rel="nofollow">${esc(mirror.url)}</a> (mirror)</li>`)
+		.join('');
 	return {
 		head: head({
 			title: addonTitle(addon),
@@ -71,7 +77,7 @@ function addonPage(addon: Addon) {
 			`<h1>${esc(addon.name)}</h1>` +
 				`<p>${esc(addon.category)} addon for World of Warcraft 1.12.1${addon.author ? ` by ${esc(addon.author)}` : ''}</p>` +
 				(addon.description ? `<p style="white-space: pre-line">${esc(addon.description)}</p>` : '') +
-				`<p>Enable JavaScript to check for current download links.</p>` +
+				`<ul>${links}${mirrors}</ul>` +
 				`<p><a href="/">All addons</a></p>`
 		)
 	};

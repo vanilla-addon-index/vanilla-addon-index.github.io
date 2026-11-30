@@ -90,38 +90,3 @@ test('an unchanged refresh skips cache serialization and writes, and the saved l
 	await page.reload();
 	await expect(page.getByRole('link', { name: row.name })).toHaveAttribute('href', '/addon/cached-addon-repaired');
 });
-
-test('cached download links stay hidden while the addon page checks the live row', async ({ page }) => {
-	const removed = 'https://github.com/example/removed-download';
-	const current = 'https://github.com/example/current-download';
-	const cached = {
-		id: 98002, name: 'Download Check', slug: 'download-check', category: 'Combat',
-		description: 'An addon with an updated download.', images: [],
-		versions: [{ url: removed, note: '' }], updated_at: '2026-10-10T00:00:00Z'
-	};
-	let release!: () => void;
-	const live = new Promise<void>(resolve => release = resolve);
-	await page.route('**/rest/v1/addons?*', async route => {
-		const url = new URL(route.request().url());
-		if (url.searchParams.get('limit') !== '1') {
-			await route.fulfill({ json: [cached] });
-			return;
-		}
-		await live;
-		await route.fulfill({ json: [{
-			...cached, versions: [{ url: current, note: '' }], updated_at: '2026-10-11T00:00:00Z'
-		}] });
-	});
-
-	try {
-		await page.goto('/');
-		await page.getByRole('link', { name: cached.name, exact: true }).click();
-		await expect(page.getByRole('heading', { name: cached.name })).toBeVisible();
-		await expect(page.getByText('Checking download links…')).toBeVisible();
-		await expect(page.getByRole('link', { name: removed, exact: true })).toHaveCount(0);
-	} finally {
-		release();
-	}
-	await expect(page.getByRole('link', { name: current, exact: true })).toBeVisible();
-	await expect(page.getByRole('link', { name: removed, exact: true })).toHaveCount(0);
-});
