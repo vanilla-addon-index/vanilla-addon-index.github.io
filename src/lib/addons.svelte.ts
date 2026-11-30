@@ -382,18 +382,27 @@ async function refreshCatalogue() {
  * Asks the database for one addon by its address. The snapshot is up to a day old, so a
  * link to an addon posted since then would otherwise lead visitors to "not found".
  */
-export async function fetchAddon(slug: string, signal?: AbortSignal) {
+export async function fetchAddon(slug: string, signal?: AbortSignal, publicPage?: { snapshot?: Addon }): Promise<Addon | null | undefined> {
 	if (!/^[a-z0-9-]+$/.test(slug)) return null;
 	if (!supabase) return;
+	const snapshot = publicPage?.snapshot;
+	const fields = snapshot
+		? 'id,slug,aliases,updated_at,versions,repo_url,author,shared,pinned_link,code_update,link_code_updates,unavailable_links'
+		: columns();
 	const query = supabase
 		.from('addons')
-		.select(columns())
+		.select(fields + (publicPage ? ',published_mirrors:published_addon_mirrors(url,source)' : ''))
 		.or(`slug.eq.${slug},aliases.cs.{${slug}}`)
 		.limit(1);
 	const { data, error } = await (signal ? query.abortSignal(signal) : query);
 	if (signal?.aborted || error || !data) return;
 	const row = (data as unknown as Row[])[0];
 	if (!row) return null;
+	if (snapshot) {
+		if (row.id === snapshot.id) return toAddon({ ...snapshot, ...row, published_mirrors: row.published_mirrors ?? [] });
+		// The address now belongs to a different addon. Fetch its full metadata.
+		return fetchAddon(slug, signal, {});
+	}
 	const addon = toAddon(row);
 	store.addons = [...store.addons.filter((a) => a.id !== addon.id), addon].sort(byName);
 	return addon;
