@@ -87,8 +87,8 @@ test('workflow gates build and deployment under the shared lock and saves only p
 	assert.ok(build.indexOf('node scripts/export.mjs') < build.indexOf('node scripts/publication-state.mjs'));
 	assert.ok(build.indexOf('node scripts/publication-state.mjs') < build.indexOf('run: npm ci'));
 	assert.match(build, /if: steps\.compare\.outputs\.changed == 'true'\n\s+run: npm run build/);
-	assert.match(publish.split('\n  deploy:\n')[1], /if: needs\.build\.outputs\.changed == 'true'/);
-	assert.match(publish.split('\n  snapshot:\n')[1], /if: needs\.deploy\.outputs\.published == 'true' && needs\.deploy\.outputs\.attempt == github\.run_attempt/);
+	assert.match(publish.split('\n  deploy:\n')[1], /if: \$\{\{ !cancelled\(\) && needs\.build\.result == 'success' && needs\.build\.outputs\.changed == 'true' \}\}/);
+	assert.match(publish.split('\n  snapshot:\n')[1], /if: \$\{\{ !cancelled\(\) && needs\.deploy\.result == 'success' && needs\.deploy\.outputs\.published == 'true' && needs\.deploy\.outputs\.attempt == github\.run_attempt \}\}/);
 	assert.ok(!publish.split('\n  snapshot:\n')[1].includes('node scripts/'));
 	assert.match(read('refresh'), /if: needs\.changed\.outputs\.changed == 'true'/);
 	assert.ok(read('refresh').includes('node scripts/publication-state.mjs'));

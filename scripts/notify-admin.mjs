@@ -17,13 +17,22 @@ export function notifyAdmin({ repo, tell, counts }, gh=(args)=>execFileSync('gh'
  const base='https://vanilla-addon-index.github.io/admin';
  const body=`Waiting on the site:\n\n- ${counts.reports} reports: ${base}/reports\n- ${counts.suggestions} suggestions and edit proposals: ${base}/groups and ${base}/edits\n- ${counts.imports} imports: ${base}/import\n\nNightly updates this issue and closes it when nothing remains. Only counts are public.`;
  const run=(args)=>gh([...args,'--repo',repo]);
- run(['label','create','needs-admin','--color','d93f0b','--description','Something on the site is waiting for an admin','--force']);
- const [open]=JSON.parse(run(['issue','list','--label','needs-admin','--state','open','--limit','1','--json','number,title']));
+ const label='needs-admin';
+ const [open]=JSON.parse(run(['issue','list','--label',label,'--state','open','--limit','1','--json','number,title']));
  if(!Object.values(counts).some(Boolean)) {
   if(open) run(['issue','close',String(open.number),'--comment','Nothing is waiting any more.']);
   return;
  }
- if(!open) { run(['issue','create','--title',title,'--body',body,'--label','needs-admin','--assignee',tell]); return; }
+ if(!open) {
+  try {
+   gh(['api',`repos/${repo}/labels/${label}`]);
+  } catch(error) {
+   if(!/\(HTTP 404\)|^HTTP 404\b/m.test(error.stderr ?? '')) throw error;
+   run(['label','create',label,'--color','d93f0b','--description','Something on the site is waiting for an admin']);
+  }
+  run(['issue','create','--title',title,'--body',body,'--label',label,'--assignee',tell]);
+  return;
+ }
  if(open.title===title) return;
  run(['issue','edit',String(open.number),'--title',title,'--body',body]);
  // Compare categories independently: new imports still notify while reports decrease.
