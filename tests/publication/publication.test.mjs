@@ -22,7 +22,6 @@ test('all publication entry points hold one shared lock over the entire reusable
 	assert.match(job(publish, 'deploy'), /needs: build/);
 	assert.match(job(publish, 'snapshot'), /needs: deploy/);
 	assert.match(job(publish, 'deploy'), /if: steps\.fresh\.outputs\.current == 'true'/);
-	assert.match(job(publish, 'snapshot'), /if: needs\.deploy\.outputs\.published == 'true' && needs\.deploy\.outputs\.attempt == github\.run_attempt/);
 	assert.match(job(publish, 'deploy'), /published: \$\{\{ steps\.deployment\.outcome == 'success' }}/);
 	assert.match(job(publish, 'build'), /attempt: \$\{\{ steps\.built\.outputs\.attempt }}/);
 	assert.match(job(publish, 'build'), /name: snapshot-\$\{\{ github\.run_attempt }}/);

@@ -138,7 +138,8 @@ jobs:
     # Publishes what the build made. Nothing is installed or run here.
     name: Deploy
     needs: build
-    if: needs.build.outputs.changed == 'true'
+    # Nightly prepares before calling this workflow, so the local prepare job is skipped.
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.build.outputs.changed == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -189,7 +190,7 @@ jobs:
     # which is not what the site's privacy page promises.
     name: Save snapshot
     needs: deploy
-    if: needs.deploy.outputs.published == 'true' && needs.deploy.outputs.attempt == github.run_attempt
+    if: ${{ !cancelled() && needs.deploy.result == 'success' && needs.deploy.outputs.published == 'true' && needs.deploy.outputs.attempt == github.run_attempt }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
