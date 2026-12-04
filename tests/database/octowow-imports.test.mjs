@@ -90,6 +90,53 @@ test('pending mirrors stay visible and recommend an exact published source', asy
 	}
 });
 
+test('approving a new mirror import publishes its source and attaches the mirror', async t => {
+	const db = await createDb();
+	t.after(() => db.close());
+	const admin = await db.addUser('approve-mirror-admin', 'admin');
+	const source = 'https://github.com/NickW16/TurtleGuides';
+	const mirror = 'https://octowow.st/git/Nickaoe/TurtleGuides';
+	const image = 'https://raw.githubusercontent.com/NickW16/TurtleGuides/main/preview.png';
+	await db.asVisitor(q => q('select public.queue_octowow_imports($1, $2::jsonb)', [
+		NIGHTLY_TOKEN, JSON.stringify([{ name: 'TurtleGuides', url: mirror, mirror_source: source }])
+	]));
+	const [{ id: queueId }] = await db.sql(
+		"update public.import_queue set description = 'Leveling guides', category = 'Quests & Leveling' where url = $1 returning id",
+		[mirror]
+	);
+
+	const [approval] = await db.as(admin, q => q('select public.approve_imports($1) as count', [[queueId]]));
+	assert.equal(approval.count, 1);
+	const [page] = await db.sql('select id, name, versions from public.addons');
+	assert.equal(page.name, 'TurtleGuides');
+	assert.deepEqual(page.versions, [{ url: source, note: '' }]);
+	assert.deepEqual(await db.asVisitor(q => q('select * from public.addon_mirrors($1)', [page.id])), [{ url: mirror, source }]);
+	assert.deepEqual(await db.sql('select status from public.import_queue'), [{ status: 'approved' }]);
+
+	const [log] = await db.sql("select id, details from public.activity_log where action = 'import.approve' and addon_id = $1", [page.id]);
+	assert.deepEqual(log.details, { import_id: queueId, url: mirror, mirror_source: source });
+	assert.deepEqual(await db.as(admin, q => q('select public.requeue_import_approval($1) as changed', [log.id])), [{ changed: true }]);
+	assert.deepEqual(await db.sql('select status from public.import_queue'), [{ status: 'pending' }]);
+	assert.deepEqual(await db.sql('select id from public.addons'), []);
+	assert.deepEqual(await db.sql('select url from public.addon_mirror_decisions'), []);
+
+	await db.queueImports([{ name: 'TurtleGuides', url: source }]);
+	const draft = { name: 'TurtleGuides', description: 'Reviewed description', category: 'Quests & Leveling', author: 'Reviewed author', images: [image] };
+	const [{ id: editedId }] = await db.as(admin, q => q('select public.publish_import($1, $2::jsonb) as id', [queueId, JSON.stringify(draft)]));
+	assert.deepEqual(await db.sql('select description, author, images, versions from public.addons'), [{
+		description: draft.description, author: draft.author, images: draft.images, versions: page.versions
+	}]);
+	assert.deepEqual(await db.asVisitor(q => q('select * from public.addon_mirrors($1)', [editedId])), [{ url: mirror, source }]);
+	assert.deepEqual(await db.sql('select status from public.import_queue order by id'), [
+		{ status: 'approved' }, { status: 'submitted' }
+	]);
+	const [editedLog] = await db.sql("select id from public.activity_log where action = 'import.approve' and addon_id = $1", [editedId]);
+	assert.deepEqual(await db.as(admin, q => q('select public.requeue_import_approval($1) as changed', [editedLog.id])), [{ changed: true }]);
+	assert.deepEqual(await db.sql('select status from public.import_queue order by id'), [
+		{ status: 'pending' }, { status: 'pending' }
+	]);
+});
+
 test('reviewed cleanup removes only the mirror version and keeps it available for future review', async () => {
 	const db = await createDb();
 	try {
