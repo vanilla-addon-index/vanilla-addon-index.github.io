@@ -189,11 +189,15 @@ async function refreshQueueCounts() {
 	}
 }
 
-async function afterPublish() {
+export function willPublishMirrorSource(item: QueueItem) {
+	return !!item.mirror_source && !item.returned_link && !item.mirror_addon_id && !item.mirror_source_unavailable;
+}
+
+async function afterPublish(refreshQueue = false) {
 	await loadAddons();
 	// Publishing can change other entries' review categories. The All and
-	// Confirmed mirrors lists already contain the right rows.
-	if (['fine', 'duplicate', 'incomplete'].includes(selection.view)) await loadQueue();
+	// Confirmed mirrors lists already contain the right rows unless a source was published too.
+	if (refreshQueue || ['fine', 'duplicate', 'incomplete'].includes(selection.view)) await loadQueue();
 	else await refreshQueueCounts();
 }
 
@@ -230,11 +234,12 @@ function settle(ids: number[], as: 'approved' | 'rejected') {
 
 /** Publishes entries as they are. Returns how many went live; the rest keep a reason. */
 export async function approve(ids: number[]) {
+	const refreshQueue = imports.items.some(item => ids.includes(item.id) && willPublishMirrorSource(item));
 	const undo = settle(ids, 'approved');
 	try {
 		const published = await call<number>('approve_imports', { ids });
 		if (published < ids.length) await Promise.all([loadQueue(), loadAddons()]);
-		else await afterPublish();
+		else await afterPublish(refreshQueue);
 		return published;
 	} catch (e) {
 		await loadQueue().catch(undo);
@@ -281,5 +286,5 @@ export async function approveInto(item: QueueItem, addon: Addon) {
 export async function publishEdited(item: QueueItem, input: AddonInput, into?: Addon) {
 	await call('publish_import', { queue_id: item.id, input, destination: into?.id ?? null });
 	settle([item.id], 'approved');
-	await afterPublish();
+	await afterPublish(!into && willPublishMirrorSource(item));
 }

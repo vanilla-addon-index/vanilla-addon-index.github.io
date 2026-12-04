@@ -6,7 +6,7 @@
 	import type { ReviewNote } from '#lib/import-review.ts';
 	import { store, plainName } from '#lib/addons.svelte.ts';
 	import { CATEGORIES, MAX_IMAGES } from '#lib/config.ts';
-	import { approve, approveInto, loadQueue, publishEdited, reject, type QueueItem } from '#lib/imports.svelte.ts';
+	import { approve, approveInto, loadQueue, publishEdited, reject, willPublishMirrorSource, type QueueItem } from '#lib/imports.svelte.ts';
 	import { decideAddonMirror } from '#lib/admin.ts';
 	import { entryHref } from '#lib/entry-href.ts';
 	import { linkAuthor } from '#lib/links.ts';
@@ -73,6 +73,7 @@
 	const draft = $derived({ ...original, ...edits });
 	const nameMatch = $derived(store.addons.find((a) => plainName(a.name) === plainName(draft.name)));
 	const destination = $derived(nameMatch ?? forkMatch);
+	const publishWithSource = $derived(!destination && willPublishMirrorSource(item));
 	const addedPictures = $derived(destination ? Math.max(0, new Set([...destination.images, ...draft.images]).size - destination.images.length) : 0);
 	const pictureSlots = $derived(destination ? Math.max(0, MAX_IMAGES - destination.images.length) : 0);
 	const edited = $derived(Object.keys(edits).length > 0);
@@ -95,7 +96,7 @@
 		}
 
 		if (item.mirror_source) {
-			badges.push(item.mirror_addon_id
+			badges.push(item.mirror_addon_id || publishWithSource
 				? { text: 'Confirmed mirror', attention: false }
 				: { text: item.mirror_source_unavailable ? 'Mirror source unavailable' : 'Check mirror source', attention: true });
 		}
@@ -328,7 +329,11 @@
 							{#if mirrorAddon}<p>Published on <a href={entryHref(mirrorAddon)} class="text-accent hover:underline">{mirrorAddon.name}</a></p>{/if}
 							<button class="btn btn-primary" disabled={attachingMirror} onclick={attachMirror}>Attach as mirror</button>
 						{:else}
-							<p class="text-muted">{item.mirror_source_unavailable ? 'Source unavailable' : 'Exact source not listed'}</p>
+							<p class="text-muted">
+								{item.mirror_source_unavailable ? 'Source unavailable' : publishWithSource
+									? 'Approval publishes the source and attaches this repository as its mirror.'
+									: 'Exact source not listed'}
+							</p>
 						{/if}
 					</div>
 				{/if}
