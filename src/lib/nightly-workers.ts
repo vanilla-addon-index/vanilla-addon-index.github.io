@@ -13,3 +13,17 @@ export async function runWorkers<T>(items: readonly T[], limit: number, check: (
 	}));
 	if (errors.length) throw new AggregateError(errors, `${errors.length} repository checks failed unexpectedly.`);
 }
+
+type Due = { url: string; queued?: boolean; checked_at?: string | null };
+
+/** The order to ask a host that cannot answer everything in one run: pending imports
+ * first, then the repositories unchecked the longest (never checked before any). A run
+ * that stops early leaves the most recently checked for next time, so every repository
+ * gets its turn. Ties keep their given order. */
+export function dueFirst<T extends Due>(items: readonly T[]): T[] {
+	const time = (item: T) => (item.checked_at ? Date.parse(item.checked_at) : -Infinity);
+	return items
+		.map((item, n) => ({ item, n }))
+		.sort((a, b) => Number(!!b.item.queued) - Number(!!a.item.queued) || time(a.item) - time(b.item) || a.n - b.n)
+		.map(({ item }) => item);
+}
