@@ -296,7 +296,8 @@
 	<a href={resolve(addon.entry_type && addon.entry_type !== 'addon' ? `/?type=${addon.entry_type}` : '/')} class="text-muted hover:text-accent">← All {COLLECTIONS[addon.entry_type ?? 'addon'].plural}</a>
 
 	<article class="mt-3 grid grid-cols-1 items-start gap-4 md:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem]">
-		<div class="panel min-w-0 p-4">
+		<div class="min-w-0">
+		<div class="panel p-4">
 			<h1 class="text-3xl font-bold [overflow-wrap:anywhere]">{addon.name}</h1>
 
 			{#if addon.entry_type === 'dll'}
@@ -307,7 +308,6 @@
 						{addon.category}
 					</a>
 				</div>
-				{#if addon.entry_type === 'forever'}<ForeverNote />{/if}
 			{/if}
 
 			{#if addon.description}
@@ -322,6 +322,8 @@
 			{#if addon.similar_addons}
 				<p class="mt-4 text-sm text-muted break-words">{addon.similar_addons}</p>
 			{/if}
+		</div>
+		{#if addon.entry_type === 'forever'}<ForeverNote />{/if}
 		</div>
 
 		<aside class="min-w-0 space-y-2">
