@@ -7,6 +7,7 @@
 //   node scripts/local.mjs demo-dates   add missing dates to the running fixture catalogue
 //   node scripts/local.mjs down    stop it
 //   node scripts/local.mjs demo-admin   add preview data without resetting the database
+//   node scripts/local.mjs demo-forever add Forever collection preview entries
 //
 // Needs Docker. `npm run dev:local` then serves the site against it on port 5174, where
 // the login page offers one account of each kind. See src/lib/local-accounts.ts.
@@ -15,6 +16,7 @@ import { writeFileSync } from 'node:fs';
 import { CATEGORIES } from '../src/lib/config.ts';
 import { LOCAL_ACCOUNTS, LOCAL_PASSWORD } from '../src/lib/local-accounts.ts';
 import { dllDemoSql } from './local-dll-demo.mjs';
+import { foreverDemoSql } from './local-forever-demo.mjs';
 import { adminDemoSql } from './local-admin-demo.mjs';
 import { logDemoSql } from './local-log-demo.mjs';
 
@@ -194,6 +196,7 @@ delete from public.activity_log;
 function seedAdminDemo() {
 	sql(adminDemoSql, 'adding local admin demo fixtures');
 	sql(logDemoSql, 'adding local log demo fixtures');
+	sql(foreverDemoSql(), 'adding local Forever demo entries');
 	console.log('Local admin demo data is ready. Existing entries were preserved.');
 }
 
@@ -231,10 +234,13 @@ if (command === 'up') {
 } else if (command === 'demo-dll') {
 	sql(dllDemoSql(), 'adding local DLL demo entries');
 	console.log('Local DLL demo entries added. Existing data was preserved.');
+} else if (command === 'demo-forever') {
+	sql(foreverDemoSql(), 'adding local Forever demo entries');
+	console.log('Local Forever demo entries added. Existing data was preserved.');
 } else if (command === 'demo-dates') {
 	seedCodeDates();
 	console.log('Local addon update dates filled in.');
 } else {
-	console.log('Usage: node scripts/local.mjs up [--demo] | reset [--demo] | down | demo-admin | demo-dll | demo-dates');
+	console.log('Usage: node scripts/local.mjs up [--demo] | reset [--demo] | down | demo-admin | demo-dll | demo-forever | demo-dates');
 	process.exit(1);
 }

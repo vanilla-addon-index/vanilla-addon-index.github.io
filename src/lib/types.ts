@@ -14,7 +14,7 @@ export interface AddonMirror {
 	source: string | null;
 }
 
-export type EntryType = 'addon' | 'dll';
+export type EntryType = 'addon' | 'dll' | 'forever';
 
 export interface Addon {
 	/** Older snapshots omit this and are treated as addons. */

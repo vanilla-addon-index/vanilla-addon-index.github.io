@@ -33,6 +33,8 @@
 				{#if addon.pinned_link}<span class="admin-badge border-border text-muted">Pinned</span>{/if}
 				{#if addon.entry_type === 'dll'}
 					<span class="admin-badge w-17 border-border text-muted">DLL mod</span>
+				{:else if addon.entry_type === 'forever'}
+					<span class="admin-badge w-17 border-border text-muted">Forever</span>
 				{/if}
 				<span class="inline-grid whitespace-nowrap text-muted tabular-nums">
 					<span class="invisible col-start-1 row-start-1 flex gap-x-1" aria-hidden="true"><span>{'0'.repeat(countWidth)}</span><span>links</span></span>

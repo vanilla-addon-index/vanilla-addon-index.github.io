@@ -8,20 +8,24 @@
 	import { page } from '$app/state';
 	import { store } from '#lib/addons.svelte.ts';
 	import CollectionSwitch from '#lib/components/CollectionSwitch.svelte';
+	import ForeverNote from '#lib/components/ForeverNote.svelte';
+	import { COLLECTIONS, entryType as readEntryType } from '#lib/collections.ts';
 	import AddonCard from '#lib/components/AddonCard.svelte';
 	import { CATEGORIES } from '#lib/config.ts';
 	import { HOME_TITLE } from '#lib/seo.ts';
 	import { creditFor } from '#lib/links.ts';
-	import type { Addon, CodeUpdate } from '#lib/types.ts';
+	import type { Addon, CodeUpdate, EntryType } from '#lib/types.ts';
 	import type { Snapshot } from '@sveltejs/kit';
 
 	import { SORTS, readSort, compareCodeUpdateDates, type Sort } from '#lib/addon-sort.ts';
 
 	let query = $state('');
 	let category = $state('');
-	let entryType = $state<'addon' | 'dll'>('addon');
-	const collectionLabel = $derived(entryType === 'dll' ? 'DLL mods' : 'addons');
-	function switchCollection(next: 'addon' | 'dll') { entryType = next; category = ''; }
+	let entryType = $state<EntryType>('addon');
+	const collectionLabel = $derived(COLLECTIONS[entryType].plural);
+	// DLL mods have kinds, not categories; the category list stays visible but unused.
+	const noCategories = $derived(!COLLECTIONS[entryType].categories);
+	function switchCollection(next: EntryType) { entryType = next; category = ''; }
 	let sort = $state<Sort>('name');
 	let adjustingAge = $state(false);
 	let draftUpdateAge = $state(0);
@@ -103,9 +107,9 @@
 	});
 
 	function readUrl(params: Pick<URLSearchParams, 'get'>) {
-		entryType = params.get('type') === 'dll' ? 'dll' : 'addon';
+		entryType = readEntryType(params.get('type'));
 		query = params.get('q') ?? '';
-		category = entryType === 'dll' ? '' : (params.get('cat') ?? '');
+		category = noCategories ? '' : (params.get('cat') ?? '');
 		sort = readSort(params.get('sort'));
 	}
 	readUrl((page.shallow?.url ?? page.url).searchParams);
@@ -318,7 +322,7 @@
 	// Keep the URL shareable without adding a history entry per keystroke.
 	$effect(() => {
 		const next = new URLSearchParams();
-		if (entryType === 'dll') next.set('type', 'dll');
+		if (entryType !== 'addon') next.set('type', entryType);
 		if (query) next.set('q', query);
 		if (category) next.set('cat', category);
 		if (sort !== 'name') next.set('sort', sort);
@@ -339,16 +343,16 @@
 	<button
 		class={[
 			'flex w-full justify-between border-l-2 px-3 py-0.5 text-left transition-colors duration-100',
-			entryType === 'dll' ? 'cursor-default border-transparent text-muted' : 'cursor-pointer hover:bg-raised',
-			entryType !== 'dll' && category === value ? 'border-accent text-accent' : 'border-transparent',
+			noCategories ? 'cursor-default border-transparent text-muted' : 'cursor-pointer hover:bg-raised',
+			!noCategories && category === value ? 'border-accent text-accent' : 'border-transparent',
 			!count && category !== value && 'text-muted'
 		]}
-		disabled={entryType === 'dll'}
-		aria-pressed={entryType !== 'dll' && category === value}
+		disabled={noCategories}
+		aria-pressed={!noCategories && category === value}
 		onclick={() => (category = value)}
 	>
 		<span>{label}</span>
-		<span class="text-sm leading-7 text-muted">{entryType === 'dll' ? 0 : count}</span>
+		<span class="text-sm leading-7 text-muted">{noCategories ? 0 : count}</span>
 	</button>
 {/snippet}
 
@@ -356,10 +360,10 @@
 	<!-- The collection switch stays above the independently scrolling categories. -->
 	<aside class="hidden max-h-full min-h-0 flex-col gap-2 md:flex">
 		<div class="shrink-0"><CollectionSwitch value={entryType} onchange={switchCollection} /></div>
-		<div class={['panel min-h-0 overflow-y-auto py-1', entryType === 'dll' && 'bg-bg/70']}>
-			<div class={entryType === 'dll' ? 'opacity-40' : undefined}>
+		<div class={['panel min-h-0 overflow-y-auto py-1', noCategories && 'bg-bg/70']}>
+			<div class={noCategories ? 'opacity-40' : undefined}>
 			<h2 class="label px-3 pt-2">Categories</h2>
-			{@render categoryButton('', 'All addons', visibleAddons.length)}
+			{@render categoryButton('', `All ${collectionLabel}`, visibleAddons.length)}
 			{#each CATEGORIES as c (c)}
 				{@render categoryButton(c, c, counts[c]?.length ?? 0)}
 			{/each}
@@ -411,10 +415,10 @@
 						bind:value={query}
 					/>
 				</div>
-				<select class="input min-w-0 w-auto flex-1 disabled:opacity-40 sm:flex-none md:hidden" disabled={entryType === 'dll'} aria-label="Category" bind:value={category}>
-					<option value="">{entryType === 'dll' ? 'Categories unavailable' : 'All categories'}</option>
+				<select class="input min-w-0 w-auto flex-1 disabled:opacity-40 sm:flex-none md:hidden" disabled={noCategories} aria-label="Category" bind:value={category}>
+					<option value="">{noCategories ? 'Categories unavailable' : 'All categories'}</option>
 					{#each CATEGORIES as c (c)}
-						<option value={c}>{c} ({entryType === 'dll' ? 0 : (counts[c]?.length ?? 0)})</option>
+						<option value={c}>{c} ({noCategories ? 0 : (counts[c]?.length ?? 0)})</option>
 					{/each}
 				</select>
 				<select class="input min-w-0 w-28 flex-none sm:w-32" aria-label="Sort by" bind:value={sort}>
@@ -447,7 +451,8 @@
 
 		<!-- This scroll region is focusable so keyboard users can scroll it directly. -->
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-		<div class="panel addon-list md:min-h-0 md:flex-1 md:content-start md:overflow-y-auto md:overscroll-contain" bind:this={list} onscroll={track} role="region" aria-label={entryType === 'dll' ? 'DLL mod list' : 'Addon list'} tabindex="0">
+		<div class="panel addon-list md:min-h-0 md:flex-1 md:content-start md:overflow-y-auto md:overscroll-contain" bind:this={list} onscroll={track} role="region" aria-label={`${COLLECTIONS[entryType].singular} list`} tabindex="0">
+			{#if entryType === 'forever'}<ForeverNote inList />{/if}
 			{#if !store.loaded}
 				<p class="px-3 py-8 text-center text-muted">Loading addons…</p>
 			{:else if blocks.length}
