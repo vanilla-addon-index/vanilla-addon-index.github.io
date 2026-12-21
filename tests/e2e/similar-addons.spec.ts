@@ -22,7 +22,7 @@ test('admins edit similar addons inline; visitors and members never see the tool
  await page.getByRole('link',{name:'Edit',exact:true}).click();
  await expect(page.getByLabel('Similar addons',{exact:false})).toHaveCount(0);
  await page.getByRole('button',{name:'Save changes',exact:true}).click();
- await expect(page.locator('article > .panel').getByText('MPOWA, WeakAuras',{exact:true})).toBeVisible();
+ await expect(page.locator('article > div > .panel').getByText('MPOWA, WeakAuras',{exact:true})).toBeVisible();
  await page.goto('/?q=weak%20auras');
  const row=page.locator('.addon-list > div').filter({has:page.getByRole('link',{name,exact:true})});
  await expect(row).toContainText('Tracks buffs with customizable icons.');
