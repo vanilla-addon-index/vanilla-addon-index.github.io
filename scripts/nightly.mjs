@@ -13,7 +13,9 @@
 //   4. Looks at the screenshots of each queued entry, once: keeps the wiki's that still
 //      load, adds the ones in the repository's README, and stores them for the review.
 //
-//   5. Counts reports, suggestions and imports still waiting after checks, for GitHub notices.
+//   5. Stores the interface each 1.12 addon link's .toc declares. The night a link starts
+//      declaring the OctoWoW Forever client's, the database files a report for an admin.
+//   6. Counts reports, suggestions and imports still waiting after checks, for GitHub notices.
 //
 // Needs NIGHTLY_TOKEN and GITHUB_TOKEN. Missing configuration fails before any work.
 //
@@ -53,6 +55,8 @@ process.once('exit', () => {
 });
 
 const BATCH = 50;
+// Link interfaces are small; each call also forgets links no longer on a page.
+const LINK_BATCH = 500;
 // Each repository in the second pass asks for up to this many files.
 const TOC_BATCH = 25;
 const TOC_PATHS = 4;
@@ -246,6 +250,8 @@ const saved = { stats: 0, dates: 0, pictures: 0, cache: 0, mirrors: 0 };
 const pendingCache = [];
 const pendingMirrors = [];
 const savedDates = new Set();
+// Each link's own .toc interface, from checks that completed: a key leaves out the branch.
+const linkInterfaces = new Map();
 metrics.count('commit_dates_left_unchanged', new Set([...repos, ...elsewhere].map((r) => r.url)).size);
 
 // Save each completed batch before asking for more. Each store has its own failure
@@ -583,6 +589,7 @@ async function checkOtherHosts() {
 					missing: facts.missing
 				};
 				stats.push(row);
+				if (row.interface_checked && !row.missing) linkInterfaces.set(url, row.interface);
 				if (!reviewStats.has(key)) {
 					reviewStats.set(key, row);
 					pendingStats.push(row);
@@ -616,6 +623,7 @@ for (const outcome of outcomes) if (outcome.status === 'rejected') {
 	process.exitCode = 1;
 }
 await saveProgress();
+for (const r of repos) if (r.row?.interface_checked && !r.row.missing) linkInterfaces.set(r.url, r.row.interface);
 
 // Only explicit missing answers from this run qualify; the database also enforces
 // the 14-day grace period. Failed checks keep live links.
@@ -630,6 +638,20 @@ console.log(
 		`${stats.filter((s) => s.interface !== null).length} have a readable .toc.` +
 		(unanswered ? ` GitHub gave no answer about ${unanswered}; what was known about those is kept.` : '')
 );
+
+// A 1.12 page whose link now declares the Forever client's interface gets a report, once.
+try {
+	const items = [...linkInterfaces].map(([url, found]) => ({ url, interface: found }));
+	let filed = 0;
+	for (let i = 0; i < items.length; i += LINK_BATCH) {
+		filed += Number(await db('store_link_interfaces', { items: items.slice(i, i + LINK_BATCH) })) || 0;
+	}
+	metrics.count('forever_link_reports_filed', filed);
+	if (filed) console.log(`Reported ${filed} addon links that now serve code for the Forever client.`);
+} catch (error) {
+	console.error(`Could not store link interfaces: ${error.message}`);
+	process.exitCode = 1;
+}
 
 // What is waiting after repository checks: handed to the workflow for GitHub notices.
 // Only the counts leave the database.

@@ -61,7 +61,7 @@ globalThis.fetch = async (url, init = {}) => {
   }
   if (query.includes('f0:')) return ['toc-failure', 'category-toc-failure'].includes(scenario)
    ? json({data:{r0:{f0:null}},errors:[{type:'INTERNAL',path:['r0','f0']}]})
-   : json({data:Object.fromEntries([...query.matchAll(/r(\\d+): repository/g)].map(([, n]) => ['r'+n, {f0:{text:'## Interface: 11200\\n## Notes: Tracks damage'}}]))});
+   : json({data:Object.fromEntries([...query.matchAll(/r(\\d+): repository/g)].map(([, n]) => ['r'+n, {f0:{text:'## Interface: ' + (scenario === 'forever' ? 16001 : 11200) + '\\n## Notes: Tracks damage'}}]))});
   if (query.includes('readme:')) return ['readme-failure', 'category-readme-failure'].includes(scenario)
    ? json({data:{r0:{readme:null}},errors:[{type:'INTERNAL',path:['r0','readme']}]})
    : json({data:Object.fromEntries([...query.matchAll(/r(\\d+): repository/g)].map(([, n]) => ['r'+n, {readme:{text:'No screenshots in this README.'}}]))});
@@ -91,6 +91,17 @@ test('partial GitHub directory and file failures preserve versions and do not co
 		if (scenario !== 'toc-failure') assert.ok(!calls.some((c) => c.name === 'store_queue_images'), scenario);
 		assert.equal(calls.find((c) => c.name === 'store_code_updates').args.updates.length, 1);
 	}
+});
+
+test('each checked link sends its own .toc interface, so a link ported to Forever can be reported', () => {
+	const sent = (calls) => calls.filter((c) => c.name === 'store_link_interfaces').flatMap((c) => c.args.items);
+	assert.deepEqual(sent(run('forever')), [{ url: 'https://github.com/a/addon', interface: 16001 }]);
+	// One repository key, two branches: each link is its own row.
+	assert.deepEqual(sent(run('branches')).map((i) => i.url).sort(), ['https://github.com/a/addon', 'https://github.com/a/addon/tree/other']);
+	// A failed .toc read sends nothing, so what was known stays.
+	assert.deepEqual(sent(run('toc-failure')), []);
+	const calls = run('forever');
+	assert.ok(calls.findIndex((c) => c.name === 'store_link_interfaces') < calls.findIndex((c) => c.name === 'nightly_waiting'));
 });
 
 test('confirmed absence can clear an old version and finish a screenshot check', () => {
@@ -208,7 +219,7 @@ test('diagnostics distinguish network requests, field failures, unchanged dates 
 	assert.equal(metrics.phases['GitHub .toc'].attempts, 1);
 	assert.equal(metrics.phases['GitHub README'].attempts, 1);
 	assert.equal(metrics.phases['Database reads'].attempts, 2);
-	assert.equal(metrics.phases['Database writes'].attempts, 10);
+	assert.equal(metrics.phases['Database writes'].attempts, 11);
 	assert.equal(metrics.phases['Database writes'].failedRequests, 0);
 	assert.equal(metrics.counters.mirrors_records_saved, 1);
 	assert.equal(metrics.counters.commit_dates_left_unchanged, 0);

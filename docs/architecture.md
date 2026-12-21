@@ -169,6 +169,15 @@ times, and the admin-only `repo_stats_current` view combines them with `repo_sta
 Unused private cache URLs are pruned only after they have no pending or published
 reference. Rename-matching facts and commit-date records are retained.
 
+`link_interfaces` keeps the `.toc` interface of each 1.12 addon link, per link
+rather than per repository key, because a key leaves out the branch. The night a
+link changes to Interface 16001 (the OctoWoW Forever client), or is first seen
+with it, the database files a "wrong client" report with no reporter, which the
+reports page shows as the nightly check's. It counts in the admin badge and the
+nightly notice like any report. The admin points the link at the branch with the
+1.12 code (`/tree/<branch>`) and may add a Forever page. A link that leaves every
+1.12 page is forgotten, so it is looked at afresh if it returns.
+
 See [operations](operations.md) for deployment guards, diagnostics and recovery.
 
 OctoWoW checks use its public Gitea API under `/git/api/v1`, one repository at a
