@@ -171,9 +171,10 @@ describe('versions and repeats', () => {
 
 	test('the same link listed twice is one entry, and counted', () => {
 		const { candidates, repeated } = read(
-			['* [https://github.com/a/Atlas Atlas] first', '* [https://github.com/A/atlas.git Atlas again] second', '* [https://github.com/a/Atlas/tree/master Atlas branch] third'].join('\n')
+			['* [https://github.com/a/Atlas Atlas] first', '* [https://github.com/A/atlas.git Atlas again] second', '* [https://github.com/a/Atlas/tree/master Atlas branch] third', '* [https://github.com/a/atlas/tree/master/ Atlas branch again] fourth'].join('\n')
 		);
-		assert.deepEqual(candidates.map((c) => c.description), ['first']);
+		// A branch is a link of its own, since a branch may hold a version for another client.
+		assert.deepEqual(candidates.map((c) => c.description), ['first', 'third']);
 		assert.equal(repeated, 2);
 	});
 
@@ -233,7 +234,7 @@ describe('the whole page, as it was at revision 23801', () => {
 				obsolete: count((c) => c.obsolete),
 				wikiPages: count((c) => c.url.startsWith('https://turtle-wow.fandom.com/')),
 				withoutDescription: count((c) => !c.description),
-				foldersOfCollections: count((c) => c.key.split('/').length > 3 && c.key.startsWith('github.com/'))
+				foldersOfCollections: count((c) => c.key.split('/').length > 3 && c.key.startsWith('github.com/') && !/^github\.com\/[^/]+\/[^/]+\/tree\/[^/]+$/.test(c.key))
 			},
 			TOTALS
 		);

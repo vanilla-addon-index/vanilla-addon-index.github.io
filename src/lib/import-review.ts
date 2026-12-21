@@ -1,4 +1,4 @@
-import { linkKey } from './links.ts';
+import { repositoryKey } from './links.ts';
 import type { Addon } from './types.ts';
 import { WIKI } from './wiki.ts';
 
@@ -20,8 +20,9 @@ export interface ReviewNote {
 /** A fork is a grouping suggestion only when its parent identifies one live page. */
 export function publishedForkParent(parent: string | null | undefined, addons: Addon[]): Addon | undefined {
  if (!parent) return undefined;
- const key = linkKey(parent);
- const matches = addons.filter(a => a.versions.some(v => linkKey(v.url) === key));
+ // A fork names the parent repository; its page may link one of that repository's branches.
+ const key = repositoryKey(parent);
+ const matches = addons.filter(a => a.versions.some(v => repositoryKey(v.url) === key));
  return matches.length === 1 ? matches[0] : undefined;
 }
 

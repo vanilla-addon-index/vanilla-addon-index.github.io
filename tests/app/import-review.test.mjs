@@ -11,6 +11,9 @@ test('fork grouping follows the published parent link regardless of name',()=>{
  const parent=addon(1,'Original UI','https://github.com/Owner/Original.git');
  assert.equal(publishedForkParent('github.com/owner/original',[parent]),parent);
  assert.equal(publishedForkParent('https://github.com/Owner/Original/tree/main',[parent]),parent);
+ // A parent page that links one of its branches is still the parent of a fork of the repository.
+ const branchParent=addon(4,'Branch UI','https://github.com/Owner/Branchy/tree/vanilla');
+ assert.equal(publishedForkParent('github.com/owner/branchy',[branchParent]),branchParent);
  assert.equal(publishedForkParent('github.com/other/Original',[parent]),undefined);
  assert.equal(publishedForkParent(null,[parent]),undefined);
  assert.equal(publishedForkParent('github.com/owner/original',[parent,addon(2,'Other page',parent.versions[0].url)]),undefined);
