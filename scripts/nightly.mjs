@@ -35,7 +35,7 @@ import { askGithub, fieldFailed, groupChecks, githubRepositoryKey, sharedGithubC
 import { request } from '../src/lib/request.ts';
 import { NightlyMetrics } from '../src/lib/nightly-metrics.ts';
 import { createForgeRequests } from '../src/lib/nightly-rest.ts';
-import { runWorkers } from '../src/lib/nightly-workers.ts';
+import { dueFirst, runWorkers } from '../src/lib/nightly-workers.ts';
 import { advanceGithubCache, githubCache, githubFiles, githubScope, gitOid, validDate } from '../src/lib/nightly-cache.ts';
 
 const token = process.env.NIGHTLY_TOKEN;
@@ -208,11 +208,15 @@ finishedScreenshots();
 metrics.count('screenshot_checks_requested', toLookAt.length);
 metrics.count('screenshot_checks_incomplete', incompletePictures.size);
 
-for (const { key, url, readme, cache } of links) {
+for (const { key, url, readme, cache, queued, checked_at } of links) {
 	const place = githubPlace(url);
 	const other = place ? null : forgePlace(url);
 	if (other && !elsewhere.some((r) => r.url === url)) {
-		elsewhere.push({ key, url, place: other, readme, cache, wiki: wikiPictures.get(key) ?? [] });
+		elsewhere.push({ key, url, place: other, readme, cache, queued, checked_at, wiki: wikiPictures.get(key) ?? [] });
+	} else if (other) {
+		// A link both queued and live: it counts as queued.
+		const known = elsewhere.find((r) => r.url === url);
+		known.queued ||= queued;
 	}
 	// On a site that is not asked: there is no README to read, so the pictures that are
 	// left are it.
@@ -549,7 +553,7 @@ async function checkOtherHosts() {
 	const finishedOtherHosts = metrics.start('Other hosts');
 	let completed = 0;
 	const queues = ['gitlab.com', 'codeberg.org', 'gitea.com', 'octowow.st'].map((host) =>
-		runWorkers(elsewhere.filter((r) => r.place.host === host), host === 'octowow.st' ? 1 : FORGE_WORKERS, async ({ key, url, place, readme, wiki, cache }) => {
+		runWorkers(dueFirst(elsewhere.filter((r) => r.place.host === host)), host === 'octowow.st' ? 1 : FORGE_WORKERS, async ({ key, url, place, readme, wiki, cache }) => {
 			try {
 				let branchState;
 				const facts = await askForge(place, forgeRequests.ask, readme, {

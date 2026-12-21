@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {test} from 'node:test';
-import {runWorkers} from '../../src/lib/nightly-workers.ts';
+import {dueFirst, runWorkers} from '../../src/lib/nightly-workers.ts';
 
 function run(scenario) {
 	const child = spawnSync(process.execPath, [fileURLToPath(new URL('../helpers/nightly-concurrency-runner.mjs', import.meta.url))], {
@@ -65,4 +65,16 @@ test('unexpected worker failures are reported after the queue finishes every ite
 	assert.deepEqual(checked.sort(), [0,1,2,3,4]);
 	await runWorkers([], 2, async () => assert.fail('empty queue'));
 	await assert.rejects(runWorkers([1], 0, async () => {}), /positive integer/);
+});
+
+test('a host with a budget is asked for queued imports first, then the longest unchecked', () => {
+	const order = dueFirst([
+		{url:'a', checked_at:'2026-12-21T10:00:00Z'},
+		{url:'b', checked_at:'2026-12-01T10:00:00Z'},
+		{url:'c', checked_at:null},
+		{url:'d', checked_at:'2026-12-21T10:00:00Z', queued:true},
+		{url:'e'},
+		{url:'f', checked_at:null, queued:true}
+	]).map((r) => r.url);
+	assert.deepEqual(order, ['f', 'd', 'c', 'e', 'b', 'a']);
 });

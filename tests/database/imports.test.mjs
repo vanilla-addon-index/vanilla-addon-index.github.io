@@ -281,10 +281,10 @@ describe('import queue', () => {
 		await post(db, bob, addon('Port', 'https://github.com/Someone/Port/tree/Vanilla-Port'));
 		const [{ links }] = await nightly('select public.nightly_links($1) as links', NIGHTLY_TOKEN);
 		assert.deepEqual(links, [
-			{ key: 'github.com/someone/port/tree/vanilla-port', url: 'https://github.com/Someone/Port/tree/Vanilla-Port', readme: false },
-			{ key: 'github.com/wiki/atlas', url: 'https://github.com/wiki/Atlas', readme: false },
+			{ key: 'github.com/someone/port/tree/vanilla-port', url: 'https://github.com/Someone/Port/tree/Vanilla-Port', readme: false, queued: false, checked_at: null },
+			{ key: 'github.com/wiki/atlas', url: 'https://github.com/wiki/Atlas', readme: false, queued: false, checked_at: null },
 			// Waiting, and not looked at yet: it comes with the pictures it has, here none.
-			{ key: 'github.com/wiki/bagnon', url: 'https://github.com/wiki/Bagnon', readme: true, images: [] }
+			{ key: 'github.com/wiki/bagnon', url: 'https://github.com/wiki/Bagnon', readme: true, queued: true, checked_at: null, images: [] }
 		]);
 
 		const store = 'select public.store_repo_stats($1, $2::jsonb) as n';
@@ -297,6 +297,12 @@ describe('import queue', () => {
 			{ key: 'github.com/wiki/bagnon', stars: 6, archived: true, missing: false, interface: 11200 }
 		]);
 		await refused(() => call(admin, `insert into public.repo_stats (key) values ('github.com/a/b')`));
+		// The next run is told when each repository was last answered for, so a host that
+		// cannot answer them all asks the longest waiting first.
+		const [{ links: after }] = await nightly('select public.nightly_links($1) as links', NIGHTLY_TOKEN);
+		const checked = Object.fromEntries(after.map((l) => [l.key, l.checked_at]));
+		assert.ok(checked['github.com/wiki/bagnon']);
+		assert.equal(checked['github.com/wiki/atlas'], null);
 	});
 
 	test('partial repository checks preserve known versions while successful absence can clear them', async () => {
