@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { entryHref } from '#lib/entry-href.ts';
 	import { CLIENT_KINDS, clientKind } from '#lib/client-kinds.ts';
+	import { COLLECTIONS, ENTRY_TYPES, nameSpace } from '#lib/collections.ts';
 	import HistoryComparison from '#lib/components/HistoryComparison.svelte';
 	import { makeCommunityListing, recoveryComparison, type RecoveryComparison } from '#lib/admin.ts';
 	import ResponsiveSidebar from '#lib/components/ResponsiveSidebar.svelte';
@@ -48,7 +49,8 @@
 	let form = $state<AddonInput>({
 		name: page.url.searchParams.get('name') ?? '',
 		description: '',
-		entry_type: 'addon',
+		// Members may pick Forever themselves; a DLL link only works for staff.
+		entry_type: page.url.searchParams.get('type') === 'forever' ? 'forever' : 'addon',
 		category: '',
 		author: '',
 		versions: [{ url: '', note: '' }],
@@ -56,7 +58,7 @@
 	});
 	// A DLL deep link never grants members access to the staff-only type choice.
 	$effect(() => {
-		if (auth.ready && !auth.isAdmin && !editing) form.entry_type = 'addon';
+		if (auth.ready && !auth.isAdmin && !editing && form.entry_type === 'dll') form.entry_type = 'addon';
 	});
 	let nameEdited = !!page.url.searchParams.get('name')?.trim();
 	function suggestName(value: string) {
@@ -118,7 +120,7 @@
 	});
 
 	const mainLink = $derived(form.versions[0]?.url ?? '');
-	const matched = $derived(!editing && plainName(form.name) ? store.addons.find((a) => plainName(a.name) === plainName(form.name)) : undefined);
+	const matched = $derived(!editing && plainName(form.name) ? store.addons.find((a) => nameSpace(a.entry_type) === nameSpace(form.entry_type) && plainName(a.name) === plainName(form.name)) : undefined);
 
 	function removeVersion(index: number) {
 		form.versions = form.versions.filter((_, i) => i !== index);
@@ -273,7 +275,7 @@
 			await addImageLink();
 			if (imageLink.trim()) return;
 		}
-		const inputType = auth.isAdmin ? form.entry_type : (editing?.entry_type ?? 'addon');
+		const inputType = auth.isAdmin ? form.entry_type : (editing?.entry_type ?? (form.entry_type === 'forever' ? 'forever' : 'addon'));
 		const input = {
 			...form,
 			entry_type: inputType,
@@ -443,6 +445,16 @@
 							{/each}
 						</select>
 					</div>
+					{#if !auth.isAdmin && !editing}
+						<!-- Staff choose from every type under Admin options. -->
+						<div>
+							<label class="field-label" for="client">Client</label>
+							<select id="client" class="input" bind:value={form.entry_type} aria-describedby="client-help">
+								<option value="addon">WoW 1.12.1</option><option value="forever">OctoWoW Forever (beta)</option>
+							</select>
+							<p id="client-help" class="hint">Forever addons are for the Forever client (Interface 16001) and do not load in 1.12.1.</p>
+						</div>
+					{/if}
 				</div>
 				{#if clash}
 					<p class="text-danger">
@@ -634,8 +646,8 @@
 						<div class="grid gap-4 sm:grid-cols-2">
 							<div>
 								<label class="field-label" for="entry-type">Type</label>
-								<select id="entry-type" class="input disabled:opacity-40" disabled={!!matched} bind:value={form.entry_type} aria-describedby="entry-type-help">
-									<option value="addon">Addon</option><option value="dll">DLL mod</option>
+								<select id="entry-type" class="input" bind:value={form.entry_type} aria-describedby="entry-type-help">
+									{#each ENTRY_TYPES as type (type)}<option value={type}>{COLLECTIONS[type].singular}</option>{/each}
 								</select>
 								<p id="entry-type-help" class="hint">Choose which list this entry appears in.</p>
 							</div>

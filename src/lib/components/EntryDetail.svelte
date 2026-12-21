@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { clientKind } from '#lib/client-kinds.ts';
+	import { COLLECTIONS } from '#lib/collections.ts';
+	import ForeverNote from '#lib/components/ForeverNote.svelte';
 	import { entryHref } from '#lib/entry-href.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -291,7 +293,7 @@
 </svelte:head>
 
 {#if addon}
-	<a href={resolve(addon.entry_type === 'dll' ? '/?type=dll' : '/')} class="text-muted hover:text-accent">← All {addon.entry_type === 'dll' ? 'DLL mods' : 'addons'}</a>
+	<a href={resolve(addon.entry_type && addon.entry_type !== 'addon' ? `/?type=${addon.entry_type}` : '/')} class="text-muted hover:text-accent">← All {COLLECTIONS[addon.entry_type ?? 'addon'].plural}</a>
 
 	<article class="mt-3 grid grid-cols-1 items-start gap-4 md:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_22rem]">
 		<div class="panel min-w-0 p-4">
@@ -301,10 +303,11 @@
 				<div class="mt-3"><span class="chip">{clientKind(addon.category)}</span></div>
 			{:else}
 				<div class="mt-3 flex flex-wrap gap-1.5">
-					<a href={resolve(`/?cat=${encodeURIComponent(addon.category)}`)} class="chip">
+					<a href={resolve(`/?${addon.entry_type === 'forever' ? 'type=forever&' : ''}cat=${encodeURIComponent(addon.category)}`)} class="chip">
 						{addon.category}
 					</a>
 				</div>
+				{#if addon.entry_type === 'forever'}<ForeverNote />{/if}
 			{/if}
 
 			{#if addon.description}

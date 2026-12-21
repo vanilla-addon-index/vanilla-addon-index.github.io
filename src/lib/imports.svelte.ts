@@ -2,13 +2,14 @@ import { loadAddons, plainName } from './addons.svelte';
 import { supabase } from './supabase';
 import { auth } from './auth.svelte';
 import { refreshAdminBadges, trackImportBadge } from './admin-badges.svelte';
-import type { Addon, AddonInput } from './types';
+import type { Addon, AddonInput, EntryType } from './types';
+import { FOREVER_INTERFACE } from './collections.ts';
 import type { Candidate } from './wiki';
 import { readArticle, type ArticleLink } from './wiki-article.ts';
 import { isWikiPage } from './import-review.ts';
 
 export interface QueueItem extends Candidate {
-	entry_type?: 'addon' | 'dll';
+	entry_type?: EntryType;
 	source?: string;
 	returned_link?: { author: string; note: string } | null;
 	id: number;
@@ -40,6 +41,15 @@ export interface RepoStats {
 	interface: number | null;
 	// The repository's current address, which differs from the key after a rename.
 	canonical: string | null;
+}
+
+/**
+ * The collection an entry is reviewed for: its stored type, or Forever when it was queued
+ * as an addon but its .toc declares the Forever client's interface.
+ */
+export function reviewEntryType(item: Pick<QueueItem, 'entry_type' | 'review_stats'>): EntryType {
+	const stored = item.entry_type ?? 'addon';
+	return stored === 'addon' && item.review_stats?.interface === FOREVER_INTERFACE ? 'forever' : stored;
 }
 
 export type QueueView = 'all' | 'fine' | 'duplicate' | 'wiki' | 'mirrors' | 'incomplete' | 'rejected' | 'dead';

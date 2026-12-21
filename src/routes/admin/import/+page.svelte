@@ -3,13 +3,14 @@
 	import { tick, untrack } from 'svelte';
 	import ResponsiveSidebar from '#lib/components/ResponsiveSidebar.svelte';
 	import { similarAddon, publishedForkParent, isWikiPage, type ReviewNote } from '#lib/import-review.ts';
+	import { COLLECTIONS, ENTRY_TYPES, FOREVER_INTERFACE, nameSpace } from '#lib/collections.ts';
 	import { store } from '#lib/addons.svelte.ts';
 	import { auth } from '#lib/auth.svelte.ts';
 	import ImportEntry from '#lib/components/ImportEntry.svelte';
 	import AdminNavigation from '#lib/components/AdminNavigation.svelte';
 	import DiscordUpload from '#lib/components/DiscordUpload.svelte';
 	import { CATEGORIES, SITE_NAME } from '#lib/config.ts';
-	import { hasMoreImports, imports, loadMoreImports, loadQueue, selectQueue, restore, type QueueItem, type QueueView as View } from '#lib/imports.svelte.ts';
+	import { hasMoreImports, imports, loadMoreImports, loadQueue, selectQueue, restore, reviewEntryType, type QueueItem, type QueueView as View } from '#lib/imports.svelte.ts';
 	import { linkAuthor, linkKey } from '#lib/links.ts';
 	import type { Addon } from '#lib/types.ts';
 	import { WIKI_NAME } from '#lib/wiki.ts';
@@ -56,7 +57,10 @@
 	// Names compare without case, spaces or punctuation: "Big Wigs" is "bigwigs".
 	const plain = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
 
-	const liveByName = $derived(new Map(store.addons.map((a) => [plain(a.name), a])));
+	// Names only match within a name space: a Forever port may share its name with the 1.12 addon.
+	const liveByName = $derived(new Map(store.addons.map((a) => [`${nameSpace(a.entry_type)}:${plain(a.name)}`, a])));
+	const liveIn = (item: QueueItem) => store.addons.filter((a) => nameSpace(a.entry_type) === nameSpace(reviewEntryType(item)));
+	const liveSameName = (item: QueueItem) => liveByName.get(`${nameSpace(reviewEntryType(item))}:${plain(item.name)}`);
 	const liveByKey = $derived(
 		new Map(store.addons.flatMap((a) => a.versions.map((v) => [linkKey(v.url), a] as const)))
 	);
@@ -87,9 +91,9 @@
 	}
 
 	function review(item: QueueItem): Review {
-		const forkMatch = publishedForkParent(item.review_stats?.fork_of, store.addons);
+		const forkMatch = publishedForkParent(item.review_stats?.fork_of, liveIn(item));
 		const judged = judge(item);
-		const existing = liveByName.has(plain(item.name)) || forkMatch;
+		const existing = liveSameName(item) || forkMatch;
 		const missing = existing ? [] : gaps(item);
 		if (isWikiPage(item.url)) return { ...judged, forkMatch, missing, verdict: 'wiki' };
 		if (judged.verdict === 'dead') return { ...judged, forkMatch, missing };
@@ -101,9 +105,9 @@
 		const missing = gaps(item);
 		const stats = item.review_stats;
 		const name = plain(item.name);
-		const sameName = liveByName.get(name);
-		const forkParent = publishedForkParent(stats?.fork_of, store.addons);
-		const similar = sameName ? undefined : similarAddon(item.name, store.addons);
+		const sameName = liveByName.get(`${nameSpace(reviewEntryType(item))}:${name}`);
+		const forkParent = publishedForkParent(stats?.fork_of, liveIn(item));
+		const similar = sameName ? undefined : similarAddon(item.name, liveIn(item));
 		const wikiMain = item.group_key ? liveByKey.get(item.group_key) : undefined;
 		const confirmedMatch = wikiMain ?? sameName ?? forkParent;
 		const match = confirmedMatch ?? similar;
@@ -114,7 +118,7 @@
 		// Facts always come first, in the same order. Warnings and relationships follow.
 		notes.push({ label: 'Updated', value: year ? String(year) : 'Unknown' });
 		if (stats && !stats.missing) notes.push({ label: 'Stars', value: String(stats.stars) });
-		notes.push({ label: 'Client', value: stats?.interface === VANILLA_INTERFACE ? '1.12' : stats?.interface != null ? String(stats.interface) : 'Unknown' });
+		notes.push({ label: 'Client', value: stats?.interface === VANILLA_INTERFACE ? '1.12' : stats?.interface === FOREVER_INTERFACE ? 'Forever' : stats?.interface != null ? String(stats.interface) : 'Unknown' });
 		if (missing.length && !sameName && !forkParent) notes.push({ label: 'Missing', value: missing.join(', '), tone: 'warning' });
 		if (sameName) notes.push({ label: 'Page', value: sameName.name });
 		if (item.group_key && (!wikiMain || wikiMain !== sameName)) notes.push({ label: 'Wiki version', value: wikiMain?.name ?? `${item.group_key} (not live)` });
@@ -333,7 +337,7 @@
 				}}
 			/>
 				<select class="input w-auto shrink-0" aria-label="Type" bind:value={entryType} onchange={() => { current = 0; entries?.scrollTo(0, 0); }}>
-					<option value="">All types</option><option value="addon">Addons</option><option value="dll">DLL mods</option>
+					<option value="">All types</option>{#each ENTRY_TYPES as type (type)}<option value={type}>{COLLECTIONS[type].label}</option>{/each}
 				</select>
 			</div>
 			<AdminNavigation />

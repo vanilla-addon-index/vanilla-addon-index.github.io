@@ -78,6 +78,10 @@
 			anyone with an account can post an addon. Once an entry becomes shared, its contributors propose edits for admin review.
 		</p>
 		<p class="mt-3">
+			A separate Forever list, in beta, collects addons for the OctoWoW Forever client (WowB.exe 1.60.1).
+			Those use a newer addon interface and do not load in 1.12.1, so they are kept apart.
+		</p>
+		<p class="mt-3">
 			It is a hobby project run by {@render out('https://github.com/akzkak', 'akzkak')}, free and
 			without ads. The {@render out(REPO_URL, 'source is on GitHub')}. Part of the list was
 			imported from the {@render out(`${WIKI}/wiki/${WIKI_PAGE}`, WIKI_NAME)}, whose text is
@@ -186,7 +190,7 @@
 		<h2 class="section-title">Rules for posting</h2>
 		<p class="mt-3">Anyone with an account can post, and nobody reviews an entry first. So:</p>
 		<ul class="mt-1 list-disc space-y-1 pl-5">
-			<li>Post addons for the 1.12.1 client, with a link that leads to the addon itself.</li>
+			<li>Post addons for the 1.12.1 client, or for the Forever client under Forever, with a link that leads to the addon itself.</li>
 			<li>
 				The link must be on a site known for hosting code ({hostNames('link')}), and screenshots on
 				a site known for hosting code or pictures, as a link to the picture itself. For an addon

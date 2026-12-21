@@ -1,6 +1,6 @@
 import type { Handle } from '@sveltejs/kit/hooks';
 import { PUBLIC_ADDON_COLUMNS, SITE_NAME, SITE_URL } from '#lib/config.ts';
-import { ABOUT_DESCRIPTION, ABOUT_TITLE, HOME_DESCRIPTION, HOME_TITLE, HOME_PREVIEW_TITLE, addonDescription, addonTitle } from '#lib/seo.ts';
+import { ABOUT_DESCRIPTION, ABOUT_TITLE, HOME_DESCRIPTION, HOME_TITLE, HOME_PREVIEW_TITLE, addonDescription, addonKind, addonTitle } from '#lib/seo.ts';
 import { readSnapshot } from '#lib/snapshot.server.ts';
 import { entryPath } from '#lib/entry-path.ts';
 import type { Addon } from '#lib/types.ts';
@@ -69,13 +69,13 @@ function addonPage(addon: Addon) {
 			title: addonTitle(addon),
 			description: addonDescription(addon),
 			path: entryPath(addon),
-			previewTitle: `${addon.name} – WoW 1.12.1 addon`
+			previewTitle: `${addon.name} – ${addonKind(addon)}`
 		}),
 		body: `<template id="published-addon">${esc(JSON.stringify(
 			Object.fromEntries(Object.entries(addon).filter(([key]) => publicColumns.has(key)))
 		))}</template>` + noscript(
 			`<h1>${esc(addon.name)}</h1>` +
-				`<p>${esc(addon.category)} addon for World of Warcraft 1.12.1${addon.author ? ` by ${esc(addon.author)}` : ''}</p>` +
+				`<p>${esc(addon.category)} ${addon.entry_type === 'forever' ? 'addon for the OctoWoW Forever client' : 'addon for World of Warcraft 1.12.1'}${addon.author ? ` by ${esc(addon.author)}` : ''}</p>` +
 				(addon.description ? `<p style="white-space: pre-line">${esc(addon.description)}</p>` : '') +
 				`<ul>${links}${mirrors}</ul>` +
 				`<p><a href="/">All addons</a></p>`

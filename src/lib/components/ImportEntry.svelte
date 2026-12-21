@@ -6,13 +6,14 @@
 	import type { ReviewNote } from '#lib/import-review.ts';
 	import { store, plainName } from '#lib/addons.svelte.ts';
 	import { CATEGORIES, MAX_IMAGES } from '#lib/config.ts';
-	import { approve, approveInto, loadQueue, publishEdited, reject, willPublishMirrorSource, type QueueItem } from '#lib/imports.svelte.ts';
+	import { approve, approveInto, loadQueue, publishEdited, reject, reviewEntryType, willPublishMirrorSource, type QueueItem } from '#lib/imports.svelte.ts';
+	import { COLLECTIONS, ENTRY_TYPES, nameSpace } from '#lib/collections.ts';
 	import { decideAddonMirror } from '#lib/admin.ts';
 	import { entryHref } from '#lib/entry-href.ts';
 	import { linkAuthor } from '#lib/links.ts';
 	import { hostAllowed } from '#lib/hosts.ts';
 	import { readmeRepository, repositoryImages } from '#lib/repository-images.ts';
-	import type { Addon } from '#lib/types.ts';
+	import type { Addon, EntryType } from '#lib/types.ts';
 
 	type Props = {
 		item: QueueItem;
@@ -62,7 +63,8 @@
 	const original = $derived({
 		name: item.name.slice(0, 60),
 		category: item.returned_link && (CATEGORIES as readonly string[]).includes(item.category) ? item.category : '',
-		entry_type: (item.entry_type ?? 'addon') as 'addon' | 'dll',
+		// Forever when the .toc declares the Forever client, even if it was queued as an addon.
+		entry_type: reviewEntryType(item) as EntryType,
 		author: item.returned_link?.author || linkAuthor(item.url),
 		description: item.description,
 		images: [...new Set([...item.images, ...readmeImages])].slice(0, MAX_IMAGES)
@@ -71,8 +73,11 @@
 	// Only what the admin changed. It lasts while the entry is on the page.
 	let edits = $state<Partial<Draft>>({});
 	const draft = $derived({ ...original, ...edits });
-	const nameMatch = $derived(store.addons.find((a) => plainName(a.name) === plainName(draft.name)));
-	const destination = $derived(nameMatch ?? forkMatch);
+	// Names only match within the name space being published to (Forever has its own).
+	const nameMatch = $derived(store.addons.find((a) => nameSpace(a.entry_type) === nameSpace(draft.entry_type) && plainName(a.name) === plainName(draft.name)));
+	// The page found for the reviewed collection stops applying once another one is picked.
+	const inCollection = (addon?: Addon) => addon && nameSpace(addon.entry_type) === nameSpace(draft.entry_type) ? addon : undefined;
+	const destination = $derived(nameMatch ?? inCollection(forkMatch));
 	const publishWithSource = $derived(!destination && willPublishMirrorSource(item));
 	const addedPictures = $derived(destination ? Math.max(0, new Set([...destination.images, ...draft.images]).size - destination.images.length) : 0);
 	const pictureSlots = $derived(destination ? Math.max(0, MAX_IMAGES - destination.images.length) : 0);
@@ -156,8 +161,8 @@
 		set value(next: string) { edits.category = next; }
 	};
 	const entryType = {
-		get value() { return nameMatch?.entry_type ?? draft.entry_type; },
-		set value(next: 'addon' | 'dll') { edits.entry_type = next; }
+		get value() { return draft.entry_type; },
+		set value(next: EntryType) { edits.entry_type = next; }
 	};
 	const author = field('author');
 	const description = field('description');
@@ -174,7 +179,7 @@
 			saving = true;
 			try {
 				await findReadmeImages();
-				if (edited || readmeImages.length || destination || draft.category !== item.category || draft.entry_type === 'dll') {
+				if (edited || readmeImages.length || destination || draft.category !== item.category || draft.entry_type !== (item.entry_type ?? 'addon') || draft.entry_type === 'dll') {
 					await publishEdited(
 						item,
 						{
@@ -277,15 +282,15 @@
 
 		<footer class="mt-3 border-t border-border pt-2">
 			<div class="flex flex-wrap items-center gap-2">
-				<select aria-label="Publish to" class="input w-28 py-1 text-sm disabled:opacity-40" disabled={saving || !!nameMatch} bind:value={entryType.value}>
-					<option value="addon">Addons</option><option value="dll">DLL</option>
+				<select aria-label="Publish to" class="input w-28 py-1 text-sm disabled:opacity-40" disabled={saving} bind:value={entryType.value}>
+					{#each ENTRY_TYPES as type (type)}<option value={type}>{COLLECTIONS[type].label}</option>{/each}
 				</select>
 				<button data-act="approve" class={['btn py-1', !item.mirror_addon_id && 'btn-primary']} disabled={saving || attachingMirror || (!destination && (!categoryChosen || !descriptionProvided))} onclick={() => publish()}>
 					{saving ? 'Publishing…' : item.mirror_addon_id ? 'Approve as version' : destination ? 'Add link to ' + destination.name : 'Approve'}
 				</button>
-				{#if match && !destination}
+				{#if inCollection(match) && !destination}
 					<button data-act="version" class="btn py-1" disabled={saving} onclick={() => publish(match)}>
-						Add link to {match.name}
+						Add link to {match!.name}
 					</button>
 				{/if}
 				{#if destination}
