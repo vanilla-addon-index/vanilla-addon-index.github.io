@@ -133,6 +133,12 @@ addon page. New and existing queued imports start with no category selected. Lin
 to an existing page inherit that page’s category. Buttons and keyboard shortcuts require
 a category for new pages; the database also rejects an empty published category.
 
+An admin can also choose a category ahead of review, for example straight in the
+database: set `import_queue.category` and `category_chosen = true` on the pending row.
+The review card then shows that category instead of an empty choice, and the import
+counts as complete. Without `category_chosen`, a stored category stays a hint and the
+card asks for one.
+
 When a submitted link matches a pending import's normalized key, the database
 resolves that candidate as `submitted` and records its live addon and submitting
 account. It preserves the member's details and ownership. This is separate from
