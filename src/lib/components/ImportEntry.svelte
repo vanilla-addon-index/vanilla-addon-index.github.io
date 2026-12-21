@@ -59,10 +59,11 @@
 		if (selected) void findReadmeImages();
 	});
 
-	// Returned links carry the previously reviewed category. Fresh imports still need a category choice.
+	// Returned links carry the previously reviewed category, and an admin may have chosen one ahead of
+	// review (category_chosen). Other imports still need a category choice.
 	const original = $derived({
 		name: item.name.slice(0, 60),
-		category: item.returned_link && (CATEGORIES as readonly string[]).includes(item.category) ? item.category : '',
+		category: (item.returned_link || item.category_chosen) && (CATEGORIES as readonly string[]).includes(item.category) ? item.category : '',
 		// Forever when the .toc declares the Forever client, even if it was queued as an addon.
 		entry_type: reviewEntryType(item) as EntryType,
 		author: item.returned_link?.author || linkAuthor(item.url),
