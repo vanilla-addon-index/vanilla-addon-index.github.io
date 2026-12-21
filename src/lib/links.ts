@@ -20,16 +20,22 @@ export function linkKey(url: string): string {
 	if (github) {
 		const repo = github[0].replace(/\.git$/, '');
 		// A link into a folder or file is that folder, since some repositories hold many
-		// addons. The branch it is read from is not part of it; a link to a branch alone
-		// is the repository.
-		const folder = /^\/(?:tree|blob)\/[^/]+\/(.*[^/])\/*$/.exec(u.slice(github[0].length))?.[1];
-		return folder ? `${repo}/${folder}` : repo;
+		// addons; the branch it is read from is not part of it. A link to a branch alone is
+		// that branch, since an author may keep a version for another client there (a 1.12
+		// branch beside a Forever one). The key stays a working address.
+		const rest = u.slice(github[0].length);
+		const folder = /^\/(?:tree|blob)\/[^/]+\/(.*[^/])\/*$/.exec(rest)?.[1];
+		const branch = folder ? undefined : /^\/(?:tree|blob)\/([^/]+)\/*$/.exec(rest)?.[1];
+		return folder ? `${repo}/${folder}` : branch ? `${repo}/tree/${branch}` : repo;
 	}
 	return u
 		.replace(/\/-\/.*$/, '')
 		.replace(/\/+$/, '')
 		.replace(/\.git$/, '');
 }
+
+/** The repository a key or link belongs to, without the branch a branch link names. */
+export const repositoryKey = (url: string): string => linkKey(url).replace(/^(github\.com\/[^/]+\/[^/]+)\/tree\/[^/]+$/, '$1');
 
 /**
  * Where on GitHub a link points: the repository and, when the link names them, the branch

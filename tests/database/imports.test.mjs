@@ -281,7 +281,7 @@ describe('import queue', () => {
 		await post(db, bob, addon('Port', 'https://github.com/Someone/Port/tree/Vanilla-Port'));
 		const [{ links }] = await nightly('select public.nightly_links($1) as links', NIGHTLY_TOKEN);
 		assert.deepEqual(links, [
-			{ key: 'github.com/someone/port', url: 'https://github.com/Someone/Port/tree/Vanilla-Port', readme: false },
+			{ key: 'github.com/someone/port/tree/vanilla-port', url: 'https://github.com/Someone/Port/tree/Vanilla-Port', readme: false },
 			{ key: 'github.com/wiki/atlas', url: 'https://github.com/wiki/Atlas', readme: false },
 			// Waiting, and not looked at yet: it comes with the pictures it has, here none.
 			{ key: 'github.com/wiki/bagnon', url: 'https://github.com/wiki/Bagnon', readme: true, images: [] }

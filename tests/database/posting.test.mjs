@@ -102,7 +102,7 @@ describe('links and versions', () => {
 		const key = async (url) => (await db.sql('select public.link_key($1) as k', [url]))[0].k;
 		assert.equal(await key('https://github.com/Shagu/pfQuest'), 'github.com/shagu/pfquest');
 		assert.equal(await key('https://github.com/shagu/pfQuest.git'), 'github.com/shagu/pfquest');
-		assert.equal(await key('https://www.github.com/shagu/pfQuest/tree/master'), 'github.com/shagu/pfquest');
+		assert.equal(await key('https://www.github.com/shagu/pfQuest/'), 'github.com/shagu/pfquest');
 		assert.equal(await key('https://gitlab.com/group/sub/addon/-/tree/main'), 'gitlab.com/group/sub/addon');
 	});
 
@@ -112,8 +112,8 @@ describe('links and versions', () => {
 		assert.equal(await key('https://github.com/Someone/Collection/tree/master/a/Atlas'), atlas);
 		assert.equal(await key('https://github.com/someone/collection/tree/main/a/Atlas/'), atlas);
 		assert.equal(await key('https://github.com/someone/collection/blob/238c6d6/a/Atlas?tab=readme'), atlas);
-		// A branch alone is still the repository.
-		assert.equal(await key('https://github.com/someone/collection/tree/vanilla'), 'github.com/someone/collection');
+		// A branch alone is that branch.
+		assert.equal(await key('https://github.com/someone/collection/tree/vanilla'), 'github.com/someone/collection/tree/vanilla');
 
 		await post(db, alice, addon('Atlas', 'https://github.com/someone/collection/tree/master/a/Atlas'));
 		await post(db, bob, addon('Bagnon', 'https://github.com/someone/collection/tree/master/b/Bagnon'));
@@ -124,6 +124,17 @@ describe('links and versions', () => {
 		);
 	});
 
+	test('two branches of one repository are separate links, so each can have its own page', async () => {
+		const key = async (url) => (await db.sql('select public.link_key($1) as k', [url]))[0].k;
+		assert.equal(await key('https://www.github.com/opcow/BuffReminder/tree/master/'), 'github.com/opcow/buffreminder/tree/master');
+		assert.equal(await key('https://github.com/opcow/BuffReminder/blob/forever?tab=readme'), 'github.com/opcow/buffreminder/tree/forever');
+		await post(db, alice, addon('BranchReminder', 'https://github.com/branchy/Reminder/tree/master'));
+		await post(db, bob, addon('BranchReminder Forever', 'https://github.com/branchy/Reminder/tree/forever', { entry_type: 'forever' }));
+		// The repository itself is another link again; the same branch twice is not.
+		await post(db, bob, addon('BranchReminder default', 'https://github.com/branchy/Reminder'));
+		await refused(() => post(db, bob, addon('BranchReminder copy', 'https://github.com/Branchy/reminder/tree/master/')), /already listed under "BranchReminder"/);
+	});
+
 	test('the site and the database make the same key from a link', async () => {
 		const links = [
 			'https://github.com/Shagu/pfQuest',
@@ -132,6 +143,8 @@ describe('links and versions', () => {
 			'https://github.com/shagu/pfQuest?tab=readme-ov-file#install',
 			'https://github.com/shagu/pfQuest/tree/master',
 			'https://github.com/shagu/pfQuest/tree/master/',
+			'https://github.com/opcow/BuffReminder/blob/forever',
+			'https://github.com/Kmschr/XiaoMount.git/tree/turtle',
 			'https://github.com/shagu/pfQuest/releases/download/v1/pfQuest.zip',
 			'https://github.com/shagu/pfQuest/archive/refs/heads/master.zip',
 			'https://github.com/shagu/pfQuest/issues/12',
