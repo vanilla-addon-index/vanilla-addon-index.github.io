@@ -94,6 +94,7 @@
 	<details class="panel px-3 py-2 text-sm">
 		<summary class="cursor-pointer font-semibold hover:text-accent">Handling reports</summary>
 		<p class="mt-2 text-muted">Open the addon to investigate. Mark the report handled after resolving it, or dismiss it if no action is needed. Deleting the addon removes its reports.</p>
+		<p class="mt-2 text-muted">The nightly check reports a 1.12 addon whose link now serves code for the Forever client (Interface 16001); point the link at the branch with the 1.12 code.</p>
 	</details>
 </AdminSidebarContent>
 
@@ -117,7 +118,7 @@
 			<ReviewQueueRow
 				rowId={'report-' + report.id}
 				title={addon?.name ?? 'Addon ' + report.addon_id}
-				subtitle={(report.reported_by_name ?? 'Unknown account') + ' · ' + date(report.created_at)}
+				subtitle={(report.reported_by_name ?? 'Nightly check') + ' · ' + date(report.created_at)}
 				selected={selected?.id === report.id}
 				onselect={() => (selectedId = report.id)}
 			>
@@ -130,7 +131,7 @@
 				<p class={['font-semibold', report.reason === 'harmful' && 'text-danger']}>{REASONS[report.reason]}</p>
 				{#if report.note}<p class="mt-1 whitespace-pre-line [overflow-wrap:anywhere]">{report.note}</p>{:else}<p class="mt-1 text-sm text-muted">No note provided.</p>{/if}
 				<p class="mt-1 text-sm text-muted">
-					Reported by <UserLink name={report.reported_by_name} fallback="an unknown account" />
+					Reported by <UserLink name={report.reported_by_name} fallback="the nightly check" />
 					{#if addon} · {addon.category}{/if}
 				</p>
 
