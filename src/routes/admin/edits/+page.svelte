@@ -116,20 +116,20 @@
 	{/if}
 
 	{#each rows as row (row.id)}
-		{@const { id, addon, request } = row}
-		{@const subtitle = (row.kind === 'link' ? 'Suggested' : 'Proposed') + ' by ' + (request.proposer?.username ?? 'a contributor')}
+		{const { id, addon, request } = $derived(row)}
+		{const subtitle = $derived((row.kind === 'link' ? 'Suggested' : 'Proposed') + ' by ' + (request.proposer?.username ?? 'a contributor'))}
 		<ReviewQueueRow rowId={id} title={addon?.name ?? 'Unavailable addon'} {subtitle} selected={selected === id} onselect={() => (openId = id)}>
 			{#snippet badges()}
 				<TypeBadge type={addon?.entry_type} />
 				<span class="admin-badge border-border text-muted">{row.kind === 'link' ? 'Link suggestion' : 'Edit proposal'}</span>
 				{#if row.kind === 'link'}
-					{@const count = row.request.images?.length ?? 0}
+					{const count = $derived(row.request.images?.length ?? 0)}
 					{#if count}
 						<span class="admin-badge border-border text-muted">{count} {count === 1 ? 'screenshot' : 'screenshots'}</span>
 					{/if}
 				{:else}
-					{@const proposal = row.request}
-					{@const keys = fieldsOf(proposal)}
+					{const proposal = $derived(row.request)}
+					{const keys = $derived(fieldsOf(proposal))}
 					{#each keys as key (key)}
 						<span class="admin-badge border-border text-muted">{FIELD_LABELS[key]}</span>
 					{/each}
@@ -142,11 +142,11 @@
 				{#if row.kind === 'link'}
 					<LinkReviewDetails request={row.request} {addon} {busy} ondecision={accept => decide(id, () => decideLink(request.id, accept), () => links.remove(request.id))} />
 				{:else}
-					{@const proposal = row.request}
-					{@const decideProposal = (accept: boolean) => decide(id, () => decideEdit(proposal.id, accept, fields[proposal.id]), () => {
+					{const proposal = $derived(row.request)}
+					{const decideProposal = $derived((accept: boolean) => decide(id, () => decideEdit(proposal.id, accept, fields[proposal.id]), () => {
 						edits.remove(proposal.id);
 						delete fields[proposal.id];
-					})}
+					}))}
 					{#each fieldsOf(proposal) as key (key)}
 						<div class="border-b border-border pb-2 not-first:pt-2">
 							<label class="flex items-center gap-2 font-semibold">

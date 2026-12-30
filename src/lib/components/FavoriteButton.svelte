@@ -59,7 +59,7 @@
 	{#if !auth.known || auth.session}
 		<!-- Reuse the button and its cached contents while revalidating. With no
 		     known state, reserve space without painting an empty button shell. -->
-		<button class="btn flex w-full disabled:opacity-100" class:invisible={pending && cached === undefined} aria-label={pending && cached === undefined ? 'Loading favorite…' : displayedSaved ? 'Remove from favorites' : 'Add to favorites'} aria-pressed={displayedSaved} aria-busy={pending} disabled={pending || busy || loadFailed} onclick={toggle}>
+		<button class={['btn flex w-full disabled:opacity-100', pending && cached === undefined && 'invisible']} aria-label={pending && cached === undefined ? 'Loading favorite…' : displayedSaved ? 'Remove from favorites' : 'Add to favorites'} aria-pressed={displayedSaved} aria-busy={pending} disabled={pending || busy || loadFailed} onclick={toggle}>
 			<span aria-hidden="true">{displayedSaved ? '★' : '☆'}</span>
 			<span>{displayedSaved ? 'Favorited' : 'Add to favorites'}</span>
 		</button>

@@ -32,12 +32,14 @@
 <!-- Keep each slot in place as images settle, including when a host fails. -->
 <ul class="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-5" aria-label="Screenshots" aria-hidden={!loaded.length}>
 	{#each images as image, index (image)}
-		{@const result = status.get(image)}
+		{const result = $derived(status.get(image))}
 		<li class="relative aspect-video" aria-hidden={result !== 'loaded'}>
 			<button
-				class="absolute inset-0 block h-full w-full cursor-zoom-in transition-opacity duration-100 enabled:hover:opacity-80"
-				class:bg-raised={!result}
-				class:invisible={result === 'failed'}
+				class={[
+					'absolute inset-0 block h-full w-full cursor-zoom-in transition-opacity duration-100 enabled:hover:opacity-80',
+					!result && 'bg-raised',
+					result === 'failed' && 'invisible'
+				]}
 				aria-label="View screenshot {index + 1} of {name} full size"
 				disabled={result !== 'loaded'}
 				onclick={() => view(image)}
@@ -48,8 +50,7 @@
 					loading="lazy"
 					decoding="async"
 					referrerpolicy="no-referrer"
-					class="h-full w-full object-contain"
-					class:opacity-0={result !== 'loaded'}
+					class={['h-full w-full object-contain', result !== 'loaded' && 'opacity-0']}
 					onload={() => status.set(image, 'loaded')}
 					onerror={() => status.set(image, 'failed')}
 				/>
