@@ -460,7 +460,7 @@
 				{#if clash}
 					<p class="text-danger">
 						This link is already listed as
-						<a href={entryHref(clash)} class="underline">{clash.name}</a>{#if clash.entry_type && clash.entry_type !== 'addon'}{' '}<TypeBadge type={clash.entry_type} />{/if}.
+						<a href={entryHref(clash)} class="underline">{clash.name}</a>{' '}<TypeBadge type={clash.entry_type} />.
 					</p>
 				{/if}
 				<div>

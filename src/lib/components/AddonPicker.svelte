@@ -82,7 +82,7 @@
 					<span class="min-w-0 truncate">{addon.name}</span>
 					<!-- A long owner gives way before the name does. -->
 					<span class="min-w-0 shrink-[4] truncate text-sm text-muted">{linkOwner(addon.repo_url)}</span>
-					{#if !type}<TypeBadge type={addon.entry_type} always class="ml-auto" />{/if}
+					{#if !type}<TypeBadge type={addon.entry_type} class="ml-auto" />{/if}
 				</li>
 			{/each}
 		</ul>

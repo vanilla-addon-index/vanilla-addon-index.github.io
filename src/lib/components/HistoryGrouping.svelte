@@ -13,8 +13,7 @@
   for(const row of rows) {
    const r=row as {id:number;group_id:number|null;is_main:boolean};
    const addon=addons.find(a=>a.id===r.id);
-   const type=entryType(addon?.entry_type);
-   const name=(addon?.name??'Unavailable addon')+(type==='addon'?'':` [${COLLECTIONS[type].badge}]`);
+   const name=addon?`${addon.name} [${COLLECTIONS[entryType(addon.entry_type)].badge}]`:'Unavailable addon';
    const key=r.group_id===null?`alone-${r.id}`:String(r.group_id);
    groups.set(key,[...(groups.get(key)??[]),`${name}${r.is_main?' (main version)':r.group_id===null?' (ungrouped)':''}`]);
   }

@@ -100,3 +100,32 @@ test('merging from a Forever page offers only Forever addons, all of them reacha
  expect(last.y+last.height).toBeLessThanOrEqual(footer.y);
  await page.screenshot({path:'test-results/merge-forever.png'});
 });
+
+test('the log and account pages tag addons, DLL mods and Forever addons alike', async ({ page }) => {
+ const dll={...rows[0],id:99104,slug:'raidhelper-dll',name:'RaidHelperDLL',category:'DLL',entry_type:'dll'};
+ const all=[rows[0],rows[2],dll];
+ await loginAs(page,'admin');
+ const me=await page.evaluate(() => {
+  const key=Object.keys(localStorage).find(name => /^sb-.*-auth-token$/.test(name))!;
+  return JSON.parse(localStorage.getItem(key)!).user.id as string;
+ });
+ await page.route('**/rest/v1/addons?*',route => route.fulfill({json:all.map(row => ({...row,owner:me}))}));
+ // The local site first asks where its demo lines start (only their ids); there are none here.
+ await page.route('**/rest/v1/activity_log?*',route => route.fulfill({json:new URL(route.request().url()).searchParams.get('select')==='id' ? [] : [...all,{id:99199,name:'GoneAddon'}].map((row,i) => ({
+  id:990100-i,at:'2026-12-28T10:00:00Z',actor:me,actor_name:'admin',action:'addon.create',subject:row.name,addon_id:row.id,details:null
+ }))}));
+ const tagged=[['RaidHelper','Addon'],['Bartender4','Forever'],['RaidHelperDLL','DLL']];
+ await page.goto('/admin/log');
+ // The start of the line, apart from the kind of activity shown at its end.
+ const line=(name:string) => page.getByRole('button',{name:new RegExp(`posted ${name}\\b`)}).locator('> span').first();
+ for (const [name,badge] of tagged) await expect(line(name)).toHaveText(`admin posted ${name} ${badge}`);
+ // An addon that is gone has no known type.
+ await expect(line('GoneAddon')).toHaveText('admin posted GoneAddon');
+ await page.screenshot({path:'test-results/log-types.png'});
+ await page.goto('/account');
+ for (const [name,badge] of tagged) {
+  const row=page.locator('.addon-list > div').filter({has:page.getByRole('link',{name,exact:true})});
+  await expect(row.getByText(badge,{exact:true})).toBeVisible();
+ }
+ await page.screenshot({path:'test-results/account-types.png'});
+});

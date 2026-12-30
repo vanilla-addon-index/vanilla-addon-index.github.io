@@ -208,7 +208,8 @@
 				onselect={() => (selectedId = selectedId === entry.id ? undefined : entry.id)}
 			>
 				{#snippet badges()}
-					<TypeBadge type={entry.addon.entry_type} />
+					<!-- Copies kept from before the collections have no type; those are all addons. -->
+					<TypeBadge type={entry.addon.entry_type ?? 'addon'} />
 					<span class="admin-badge border-danger/35 text-danger/90">{REASON_BADGES[entry.reason]}</span>
 					<span class="admin-badge border-border text-muted tabular-nums">{remaining === 0 ? 'Expires today' : remaining === 1 ? '1 day left' : remaining + ' days left'}</span>
 				{/snippet}
