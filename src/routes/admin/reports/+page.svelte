@@ -5,6 +5,7 @@
 	import AdminSidebarContent from '#lib/components/AdminSidebarContent.svelte';
 	import AdminNavigation from '#lib/components/AdminNavigation.svelte';
 	import ReviewQueueRow from '#lib/components/ReviewQueueRow.svelte';
+	import TypeBadge from '#lib/components/TypeBadge.svelte';
 	import { store } from '#lib/addons.svelte.ts';
 	import UserLink from '#lib/components/UserLink.svelte';
 	import { SITE_NAME } from '#lib/config.ts';
@@ -123,6 +124,7 @@
 				onselect={() => (selectedId = report.id)}
 			>
 				{#snippet badges()}
+					<TypeBadge type={addon?.entry_type} />
 					<span class={['admin-badge', report.reason === 'harmful' ? 'border-danger/35 text-danger' : 'border-border text-muted']}>
 						{labels[report.reason]}
 					</span>

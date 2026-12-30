@@ -6,6 +6,7 @@
 	import AdminSidebarContent from '#lib/components/AdminSidebarContent.svelte';
 	import AdminNavigation from '#lib/components/AdminNavigation.svelte';
 	import ReviewQueueRow from '#lib/components/ReviewQueueRow.svelte';
+	import TypeBadge from '#lib/components/TypeBadge.svelte';
 	import { store } from '#lib/addons.svelte.ts';
 	import { FIELD_LABELS, displayEditValue as value, decideEdit, type EditField, type EditRequest } from '#lib/edit-reviews.svelte.ts';
 	import { decideLink, type LinkRequest } from '#lib/link-reviews.svelte.ts';
@@ -119,6 +120,7 @@
 		{@const subtitle = (row.kind === 'link' ? 'Suggested' : 'Proposed') + ' by ' + (request.proposer?.username ?? 'a contributor')}
 		<ReviewQueueRow rowId={id} title={addon?.name ?? 'Unavailable addon'} {subtitle} selected={selected === id} onselect={() => (openId = id)}>
 			{#snippet badges()}
+				<TypeBadge type={addon?.entry_type} />
 				<span class="admin-badge border-border text-muted">{row.kind === 'link' ? 'Link suggestion' : 'Edit proposal'}</span>
 				{#if row.kind === 'link'}
 					{@const count = row.request.images?.length ?? 0}

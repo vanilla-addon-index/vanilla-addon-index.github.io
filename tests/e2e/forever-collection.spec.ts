@@ -55,6 +55,27 @@ test('members choose the Forever client on the submit form', async ({ page }) =>
  await expect(page.getByLabel('Type',{exact:true})).toHaveCount(0);
 });
 
+test('the merge search says which collection each match is in', async ({ page }) => {
+ const dll={...rows[0],id:99104,slug:'raidhelper-dll',name:'RaidHelperDLL',category:'DLL',entry_type:'dll'};
+ await page.route('**/rest/v1/addons?*',route => route.fulfill({json:[...rows,dll]}));
+ await page.route(/\/rest\/v1\/(?:import_queue|pending_imports)\?/,route => {
+  if (route.request().method()!=='GET' || !route.request().url().includes('status=eq.pending')) return route.continue();
+  return route.fulfill({json:[{
+   id:990002,key:'github.com/fixture/typed',url:'https://github.com/fixture/typed',name:'TypedPort',
+   description:'',category:'',images:[],alts:[],source:'Discord',status:'pending',parent:null,group_key:null,problem:null
+  }]});
+ });
+ await loginAs(page,'admin');
+ await page.goto('/admin/import');
+ const entry=page.locator('[data-entry]').filter({has:page.getByLabel('Name',{exact:true})});
+ await entry.getByRole('button',{name:'Merge',exact:true}).click();
+ await entry.getByRole('combobox',{name:'Merge into existing addon…'}).fill('raidhelper');
+ const options=entry.getByRole('listbox',{name:'Matching addons'}).getByRole('option');
+ await expect(options).toHaveCount(3);
+ for (const badge of ['Addon','Forever','DLL']) await expect(options.getByText(badge,{exact:true})).toHaveCount(1);
+ await page.screenshot({path:'test-results/merge-types.png'});
+});
+
 test('merging from a Forever page offers only Forever addons, all of them reachable', async ({ page }) => {
  const ports=Array.from({length:6},(_,i) => ({...rows[1],id:99110+i,slug:`raidhelper-port-${i}`,name:`RaidHelperPort${i}`}));
  const all=[...rows,...ports];

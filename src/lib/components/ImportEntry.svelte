@@ -2,6 +2,7 @@
 	import { commitCategoryOnFocus } from '#lib/category-select.ts';
 	import WikiArticleFallback from './WikiArticleFallback.svelte';
 	import AddonPicker from './AddonPicker.svelte';
+	import TypeBadge from './TypeBadge.svelte';
 	import ReviewQueueRow from './ReviewQueueRow.svelte';
 	import type { ReviewNote } from '#lib/import-review.ts';
 	import { store, plainName } from '#lib/addons.svelte.ts';
@@ -288,10 +289,12 @@
 				</select>
 				<button data-act="approve" class={['btn py-1', !item.mirror_addon_id && 'btn-primary']} disabled={saving || attachingMirror || (!destination && (!categoryChosen || !descriptionProvided))} onclick={() => publish()}>
 					{saving ? 'Publishing…' : item.mirror_addon_id ? 'Approve as version' : destination ? 'Add link to ' + destination.name : 'Approve'}
+					{#if destination && !saving && !item.mirror_addon_id}<TypeBadge type={destination.entry_type} class="ml-1" />{/if}
 				</button>
 				{#if inCollection(match) && !destination}
 					<button data-act="version" class="btn py-1" disabled={saving} onclick={() => publish(match)}>
 						Add link to {match!.name}
+						<TypeBadge type={match!.entry_type} class="ml-1" />
 					</button>
 				{/if}
 				{#if destination}
@@ -332,7 +335,7 @@
 					<div class="space-y-1 border-l-2 border-accent pl-2 text-sm">
 						<p>Mirror of <a href={item.mirror_source} target="_blank" rel="noopener noreferrer" class="break-all text-accent hover:underline">{item.mirror_source}</a></p>
 						{#if item.mirror_addon_id}
-							{#if mirrorAddon}<p>Published on <a href={entryHref(mirrorAddon)} class="text-accent hover:underline">{mirrorAddon.name}</a></p>{/if}
+							{#if mirrorAddon}<p>Published on <a href={entryHref(mirrorAddon)} class="text-accent hover:underline">{mirrorAddon.name}</a> <TypeBadge type={mirrorAddon.entry_type} /></p>{/if}
 							<button class="btn btn-primary" disabled={attachingMirror} onclick={attachMirror}>Attach as mirror</button>
 						{:else}
 							<p class="text-muted">
@@ -381,6 +384,7 @@
 								{#if note.href}
 									<a href={note.href} target="_blank" rel="noopener noreferrer" class="underline decoration-current/50 underline-offset-2 hover:decoration-current">{note.value}</a>
 								{:else}{note.value}{/if}
+								{#if note.type}<TypeBadge type={note.type} class="ml-0.5" />{/if}
 							</dd>
 						</div>
 					{/each}

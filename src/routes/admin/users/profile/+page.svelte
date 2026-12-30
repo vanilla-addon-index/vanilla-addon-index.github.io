@@ -307,7 +307,7 @@
 			<h2 class="label">Addons posted · {owned.posted.length}</h2>
 			<div class="panel addon-list">
 				{#each owned.posted as addon (addon.id)}
-					<AddonCard {addon} />
+					<AddonCard {addon} showType />
 				{:else}
 					<p class="px-3 py-6 text-center text-muted">Nothing live. Deleted addons are in the Trash.</p>
 				{/each}
@@ -322,7 +322,7 @@
 					</summary>
 					<div class="panel addon-list">
 						{#each owned.imported as addon (addon.id)}
-							<AddonCard {addon} />
+							<AddonCard {addon} showType />
 						{/each}
 					</div>
 				</details>

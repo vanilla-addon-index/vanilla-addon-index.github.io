@@ -4,6 +4,7 @@
 	import AdminSidebarContent from '#lib/components/AdminSidebarContent.svelte';
 	import AdminNavigation from '#lib/components/AdminNavigation.svelte';
 	import ReviewQueueRow from '#lib/components/ReviewQueueRow.svelte';
+	import TypeBadge from '#lib/components/TypeBadge.svelte';
 	import { entryHref } from '#lib/entry-href.ts';
 	import { TRASH_DAYS, loadTrash, purgeTrash, restoreAddon, type TrashEntry } from '#lib/admin.ts';
 	import { store, loadAddons } from '#lib/addons.svelte.ts';
@@ -207,6 +208,7 @@
 				onselect={() => (selectedId = selectedId === entry.id ? undefined : entry.id)}
 			>
 				{#snippet badges()}
+					<TypeBadge type={entry.addon.entry_type} />
 					<span class="admin-badge border-danger/35 text-danger/90">{REASON_BADGES[entry.reason]}</span>
 					<span class="admin-badge border-border text-muted tabular-nums">{remaining === 0 ? 'Expires today' : remaining === 1 ? '1 day left' : remaining + ' days left'}</span>
 				{/snippet}
