@@ -54,3 +54,28 @@ test('members choose the Forever client on the submit form', async ({ page }) =>
  await expect(page.getByLabel('Client',{exact:true})).toHaveValue('addon');
  await expect(page.getByLabel('Type',{exact:true})).toHaveCount(0);
 });
+
+test('merging from a Forever page offers only Forever addons, all of them reachable', async ({ page }) => {
+ const ports=Array.from({length:6},(_,i) => ({...rows[1],id:99110+i,slug:`raidhelper-port-${i}`,name:`RaidHelperPort${i}`}));
+ const all=[...rows,...ports];
+ await page.route('**/rest/v1/addons?*',route => {
+  // A page asks for its one entry by address; the picker reads the whole list.
+  const slug=new URL(route.request().url()).searchParams.get('or')?.match(/slug\.eq\.([^,]+)/)?.[1];
+  return route.fulfill({json:slug ? all.filter(row => row.slug===slug) : all});
+ });
+ await page.setViewportSize({width:1280,height:700});
+ await loginAs(page,'admin');
+ await page.goto('/forever/bartender4');
+ await page.locator('[data-merge-settings] summary').click();
+ const picker=page.getByPlaceholder('Merge another addon’s links here…');
+ const options=page.getByRole('listbox',{name:'Matching addons'}).getByRole('option');
+ await picker.fill('raidhelper');
+ // The port of the same name, not the 1.12 addon as well.
+ await expect(options).toHaveCount(6);
+ await expect(options.getByText('RaidHelper',{exact:true})).toHaveCount(1);
+ // Scrolled to the end, the sticky footer does not cover the last match.
+ await page.evaluate(() => scrollTo(0,document.documentElement.scrollHeight));
+ const last=(await options.last().boundingBox())!, footer=(await page.locator('footer').last().boundingBox())!;
+ expect(last.y+last.height).toBeLessThanOrEqual(footer.y);
+ await page.screenshot({path:'test-results/merge-forever.png'});
+});
