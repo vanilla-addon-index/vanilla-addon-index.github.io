@@ -1,5 +1,6 @@
 /** Customizable select pickers focus options during keyboard navigation before
- * committing them. Keep the bound category in sync with that visible choice. */
+ * committing them. Keep the bound category in sync with that visible choice.
+ * An attachment: `<select {@attach commitCategoryOnFocus}>`. */
 export function commitCategoryOnFocus(select: HTMLSelectElement) {
 	let navigating = false;
 	function keydown(event: KeyboardEvent) {
@@ -18,10 +19,10 @@ export function commitCategoryOnFocus(select: HTMLSelectElement) {
 	select.addEventListener('keyup', reset);
 	select.addEventListener('pointerdown', reset);
 	select.addEventListener('focusin', focused);
-	return { destroy() {
+	return () => {
 		select.removeEventListener('keydown', keydown);
 		select.removeEventListener('keyup', reset);
 		select.removeEventListener('pointerdown', reset);
 		select.removeEventListener('focusin', focused);
-	} };
+	};
 }

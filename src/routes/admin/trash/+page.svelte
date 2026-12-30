@@ -196,9 +196,9 @@
 		</div>
 	{:else}
 		{#each entries as entry (entry.id)}
-			{@const remaining = daysLeft(entry.deleted_at)}
-			{@const screenshots = entry.addon.images.length}
-			{@const links = entry.addon.versions.length}
+			{const remaining = $derived(daysLeft(entry.deleted_at))}
+			{const screenshots = $derived(entry.addon.images.length)}
+			{const links = $derived(entry.addon.versions.length)}
 			<ReviewQueueRow
 				rowId={'trash-' + entry.id}
 				title={entry.name}

@@ -332,9 +332,9 @@
 				{#if !addon.versions.length}<p class="px-3 py-3 text-muted">No download links currently listed.</p>{/if}
 				<ol>
 					{#each addon.versions as version (version.url)}
-						{@const update = addon.link_code_updates?.[version.url] ?? (version.url === addon.repo_url ? addon.code_update : null)}
-						{@const date = formatUpdateDate(update?.date)}
-						{@const sourceMirrors = mirrors.filter(mirror => mirror.source === version.url)}
+						{const update = $derived(addon.link_code_updates?.[version.url] ?? (version.url === addon.repo_url ? addon.code_update : null))}
+						{const date = $derived(formatUpdateDate(update?.date))}
+						{const sourceMirrors = $derived(mirrors.filter(mirror => mirror.source === version.url))}
 						<li class="border-b border-border px-3 py-3 last:border-b-0">
 							<a
 								href={version.url}
@@ -432,7 +432,7 @@
 					{/snippet}
 
 					{#snippet feedback(tool: AdminTool, pendingText: string)}
-						{@const status = toolStatus[tool]}
+						{const status = $derived(toolStatus[tool])}
 						{#if status?.pending}
 							<p class="text-sm text-muted" role="status">{pendingText}</p>
 						{:else if status?.message}
@@ -446,7 +446,7 @@
 							<div class="tool-body">
 								{#if !addon.versions.length}<p class="text-sm text-muted">No download links to manage.</p>{/if}
 								{#each addon.versions as version (version.url)}
-									{@const pinned = addon.pinned_link === version.url}
+									{const pinned = $derived(addon.pinned_link === version.url)}
 									<div class="tool-card" data-link-controls>
 										<p class="tool-url">{version.url.replace(/^https?:\/\//, '')}</p>
 										{#if pinned}<p class="text-xs font-semibold text-accent">Main download</p>{/if}

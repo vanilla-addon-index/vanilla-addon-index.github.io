@@ -476,9 +476,9 @@
 		</p>
 	{:else if entries.length}
 		{#each entries as entry (entry.id)}
-			{@const addon = live(entry.addon_id)}
-			{@const kind = entry.action.split('.')[0]}
-			{@const recovery = recoveries[entry.id]}
+			{const addon = $derived(live(entry.addon_id))}
+			{const kind = $derived(entry.action.split('.')[0])}
+			{const recovery = $derived(recoveries[entry.id])}
 			<ReviewQueueRow rowId={`log-${entry.id}`} selected={selectedId === entry.id} collapsible onselect={() => selectEntry(entry)}>
 				{#snippet title()}
 					{entry.actor_name ?? 'The system'}
@@ -500,15 +500,15 @@
 				{/snippet}
 
 				{#if selectedId === entry.id}
-					{@const actions = undos(entry, addon)}
-					{@const canEdit = addon && entry.details?.changed && entry.details.before && !recovery?.recovery_id}
-					{@const canReviewGroup = addon && entry.details?.groups_before?.length && recovery?.reason}
-					{@const details = entry.details}
-					{@const related = live(details?.related_addon_id ?? null)}
-					{@const urls = details?.url ? [details.url] : (details?.urls ?? [])}
-					{@const discordAction = ['import.discord_upload', 'import.discord_clear'].includes(entry.action)}
-					{@const reportReason = kind === 'report' && details?.reason ? Object.entries(REASONS).find(([key]) => key === details.reason)?.[1] ?? details.reason : undefined}
-					{@const removed = entry.action === 'trash.purge' && details?.names && details.names.length > 1 ? details.names : undefined}
+					{const actions = $derived(undos(entry, addon))}
+					{const canEdit = $derived(addon && entry.details?.changed && entry.details.before && !recovery?.recovery_id)}
+					{const canReviewGroup = $derived(addon && entry.details?.groups_before?.length && recovery?.reason)}
+					{const details = $derived(entry.details)}
+					{const related = $derived(live(details?.related_addon_id ?? null))}
+					{const urls = $derived(details?.url ? [details.url] : (details?.urls ?? []))}
+					{const discordAction = $derived(['import.discord_upload', 'import.discord_clear'].includes(entry.action))}
+					{const reportReason = $derived(kind === 'report' && details?.reason ? Object.entries(REASONS).find(([key]) => key === details.reason)?.[1] ?? details.reason : undefined)}
+					{const removed = $derived(entry.action === 'trash.purge' && details?.names && details.names.length > 1 ? details.names : undefined)}
 					<div class="space-y-2">
 						<p class="text-sm text-muted">
 							By <UserLink name={entry.actor_name} fallback="the system" class={entry.actor_name ? 'text-accent' : ''} />

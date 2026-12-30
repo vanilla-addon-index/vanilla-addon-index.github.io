@@ -115,7 +115,7 @@
 		</div>
 	{:else}
 		{#each queue.rows as report (report.id)}
-			{@const addon = addonOf(report)}
+			{const addon = $derived(addonOf(report))}
 			<ReviewQueueRow
 				rowId={'report-' + report.id}
 				title={addon?.name ?? 'Addon ' + report.addon_id}

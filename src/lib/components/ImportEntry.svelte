@@ -262,7 +262,7 @@
 				</label>
 				<label class="min-w-0">
 					<span class="mb-1 block text-xs font-semibold text-muted">Category</span>
-					<select use:commitCategoryOnFocus class={[fieldStyle, !destination && !categoryChosen && 'border-accent/60']} aria-label="Category" aria-required={!destination && entryType.value !== 'dll'} disabled={!!nameMatch || entryType.value === 'dll'} bind:value={category.value}>
+					<select {@attach commitCategoryOnFocus} class={[fieldStyle, !destination && !categoryChosen && 'border-accent/60']} aria-label="Category" aria-required={!destination && entryType.value !== 'dll'} disabled={!!nameMatch || entryType.value === 'dll'} bind:value={category.value}>
 						<option value="" disabled>{entryType.value === 'dll' ? 'Not used for DLL mods' : forkMatch ? 'Category for a new page…' : 'Choose a category…'}</option>
 						{#each CATEGORIES as c (c)}
 							<option value={c}>{c}</option>

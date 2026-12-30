@@ -37,7 +37,7 @@
 		{:else}
 			<ul>
 				{#each matching as addon (addon.id)}
-					{@const date = formatUpdateDate(addon.code_update?.date)}
+					{const date = $derived(formatUpdateDate(addon.code_update?.date))}
 					<li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border px-3 py-2 last:border-b-0">
 						<span class="flex min-w-0 items-center gap-2">
 							<a class="min-w-0 font-bold [overflow-wrap:anywhere] hover:text-accent" href={entryHref(addon)}>{addon.name}</a>

@@ -27,7 +27,7 @@
 </AdminToolbar>
 <div class="panel">
 	{#each pages as addon (addon.id)}
-		{@const count = addon.versions.length}
+		{const count = $derived(addon.versions.length)}
 		<a class="flex items-center justify-between gap-3 border-b border-border px-3 py-2 last:border-b-0 hover:text-accent" href={entryHref(addon)}>
 			<span class="min-w-0 [overflow-wrap:anywhere]">{addon.name}</span>
 			<span class="flex shrink-0 items-center gap-x-admin-badge">

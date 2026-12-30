@@ -175,7 +175,7 @@
 		</div>
 	{:else}
 		{#each users as user (user.id)}
-			{@const providers = loginsOf(user)}
+			{const providers = $derived(loginsOf(user))}
 			<ReviewQueueRow
 				rowId={'user-' + user.id}
 				title={user.username}

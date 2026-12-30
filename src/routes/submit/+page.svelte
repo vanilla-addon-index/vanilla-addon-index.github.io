@@ -438,7 +438,7 @@
 					</div>
 					<div>
 						<label class="field-label" for="category">{form.entry_type === 'dll' ? 'Kind' : 'Category'}</label>
-						<select use:commitCategoryOnFocus id="category" class="input disabled:opacity-40" disabled={!!matched} required={form.entry_type !== 'dll'} bind:value={form.category}>
+						<select {@attach commitCategoryOnFocus} id="category" class="input disabled:opacity-40" disabled={!!matched} required={form.entry_type !== 'dll'} bind:value={form.category}>
 							<!-- Placeholder: shown until a category is picked, not offered in the list. -->
 							<option value="" hidden>{form.entry_type === 'dll' ? 'DLL (default)' : 'Pick the one that fits best'}</option>
 							{#each form.entry_type === 'dll' ? CLIENT_KINDS : CATEGORIES as c (c)}
