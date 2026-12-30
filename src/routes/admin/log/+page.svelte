@@ -523,7 +523,7 @@
 									<a href={entryHref(addon)} class="btn py-1">{canReviewGroup ? 'Review current grouping' : 'Open the addon'}</a>
 								{/if}
 								{#if related}
-									<a href={entryHref(related)} class="btn py-1">Open {related.name} <TypeBadge type={related.entry_type} class="ml-1" /></a>
+									<a href={entryHref(related)} class="btn py-1">Open {related.name} <TypeBadge type={related.entry_type} special class="ml-1" /></a>
 								{/if}
 								{#if canEdit && addon}
 									<a class="btn py-1" href={resolve(`/submit?edit=${addon.slug}&review=${entry.id}`)}>Edit current addon</a>

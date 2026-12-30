@@ -289,12 +289,12 @@
 				</select>
 				<button data-act="approve" class={['btn py-1', !item.mirror_addon_id && 'btn-primary']} disabled={saving || attachingMirror || (!destination && (!categoryChosen || !descriptionProvided))} onclick={() => publish()}>
 					{saving ? 'Publishing…' : item.mirror_addon_id ? 'Approve as version' : destination ? 'Add link to ' + destination.name : 'Approve'}
-					{#if destination && !saving && !item.mirror_addon_id}<TypeBadge type={destination.entry_type} class="ml-1" />{/if}
+					{#if destination && !saving && !item.mirror_addon_id}<TypeBadge type={destination.entry_type} special class="ml-1" />{/if}
 				</button>
 				{#if inCollection(match) && !destination}
 					<button data-act="version" class="btn py-1" disabled={saving} onclick={() => publish(match)}>
 						Add link to {match!.name}
-						<TypeBadge type={match!.entry_type} class="ml-1" />
+						<TypeBadge type={match!.entry_type} special class="ml-1" />
 					</button>
 				{/if}
 				{#if destination}

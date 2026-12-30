@@ -17,7 +17,7 @@
 		// Another version in a group: indented under the group's main version, with a line down
 		// the indent joining them.
 		minor?: boolean;
-		// Marks DLL mods and Forever addons, for lists that mix the collections.
+		// Says which collection the entry is in, for lists that mix the collections.
 		showType?: boolean;
 	};
 	let { addon, updateDate, preview = false, catalogueId, owner, minor = false, showType = false }: Props = $props();
