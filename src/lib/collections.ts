@@ -11,6 +11,8 @@ interface Collection {
 	label: string;
 	/** One entry, e.g. on a type badge. */
 	singular: string;
+	/** Short form for the badge beside a name. */
+	badge: string;
 	/** In running text: "All Forever addons". */
 	plural: string;
 	/** Whether entries use the addon categories. */
@@ -18,9 +20,9 @@ interface Collection {
 }
 
 export const COLLECTIONS: Record<EntryType, Collection> = {
-	addon: { label: 'Addons', singular: 'Addon', plural: 'addons', categories: true },
-	dll: { label: 'DLL', singular: 'DLL mod', plural: 'DLL mods', categories: false },
-	forever: { label: 'Forever', singular: 'Forever addon', plural: 'Forever addons', categories: true }
+	addon: { label: 'Addons', singular: 'Addon', badge: 'Addon', plural: 'addons', categories: true },
+	dll: { label: 'DLL', singular: 'DLL mod', badge: 'DLL', plural: 'DLL mods', categories: false },
+	forever: { label: 'Forever', singular: 'Forever addon', badge: 'Forever', plural: 'Forever addons', categories: true }
 };
 
 /** Reads a stored or linked type; anything unknown, and older snapshots, are addons. */

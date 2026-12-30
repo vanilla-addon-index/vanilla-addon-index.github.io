@@ -120,13 +120,13 @@
 		if (stats && !stats.missing) notes.push({ label: 'Stars', value: String(stats.stars) });
 		notes.push({ label: 'Client', value: stats?.interface === VANILLA_INTERFACE ? '1.12' : stats?.interface === FOREVER_INTERFACE ? 'Forever' : stats?.interface != null ? String(stats.interface) : 'Unknown' });
 		if (missing.length && !sameName && !forkParent) notes.push({ label: 'Missing', value: missing.join(', '), tone: 'warning' });
-		if (sameName) notes.push({ label: 'Page', value: sameName.name });
-		if (item.group_key && (!wikiMain || wikiMain !== sameName)) notes.push({ label: 'Wiki version', value: wikiMain?.name ?? `${item.group_key} (not live)` });
+		if (sameName) notes.push({ label: 'Page', value: sameName.name, type: sameName.entry_type });
+		if (item.group_key && (!wikiMain || wikiMain !== sameName)) notes.push({ label: 'Wiki version', value: wikiMain?.name ?? `${item.group_key} (not live)`, type: wikiMain?.entry_type });
 		if (forkParent || stats?.fork_of) notes.push({
-			label: 'Fork of', value: forkParent?.name ?? stats!.fork_of!,
+			label: 'Fork of', value: forkParent?.name ?? stats!.fork_of!, type: forkParent?.entry_type,
 			href: forkParent ? entryHref(forkParent) : `https://${stats!.fork_of!}`
 		});
-		if (similar) notes.push({ label: 'Name variant of', value: similar.name, tone: 'warning', href: entryHref(similar) });
+		if (similar) notes.push({ label: 'Name variant of', value: similar.name, type: similar.entry_type, tone: 'warning', href: entryHref(similar) });
 		if ((item.same_name_count ?? 0) > 1) notes.push({ label: 'Queue', value: 'Same name twice', tone: 'warning' });
 		if (movedTo) notes.push({ label: 'Moved to', value: movedTo });
 		if (item.parent) notes.push({ label: 'Extends', value: item.parent });

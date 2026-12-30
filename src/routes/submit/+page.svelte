@@ -1,4 +1,5 @@
 <script lang="ts">
+	import TypeBadge from '#lib/components/TypeBadge.svelte';
 	import { entryHref } from '#lib/entry-href.ts';
 	import { CLIENT_KINDS, clientKind } from '#lib/client-kinds.ts';
 	import { COLLECTIONS, ENTRY_TYPES, nameSpace } from '#lib/collections.ts';
@@ -459,7 +460,7 @@
 				{#if clash}
 					<p class="text-danger">
 						This link is already listed as
-						<a href={entryHref(clash)} class="underline">{clash.name}</a>.
+						<a href={entryHref(clash)} class="underline">{clash.name}</a>{#if clash.entry_type && clash.entry_type !== 'addon'}{' '}<TypeBadge type={clash.entry_type} />{/if}.
 					</p>
 				{/if}
 				<div>
