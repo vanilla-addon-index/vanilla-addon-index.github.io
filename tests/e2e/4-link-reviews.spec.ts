@@ -46,7 +46,7 @@ test('additional links stay on the addon page and require approval before public
 	await page.getByRole('button', { name: 'Add another link', exact: true }).click();
 	await page.getByRole('button', { name: 'Submit for review', exact: true }).click();
 	await expect(page.getByText('Your link is waiting for admin review.', { exact: true })).toBeVisible();
-	await expect(page.getByRole('link', { name: url, exact: true })).toHaveCount(0);
+	await expect(page.locator(`aside ol a[href="${url}"]`)).toHaveCount(0);
 	await page.reload();
 	await expect(page.getByText('Your link is waiting for admin review.', { exact: true })).toBeVisible();
 	await page.goto('/account');
@@ -60,7 +60,7 @@ test('additional links stay on the addon page and require approval before public
 	await request.getByRole('button', { name: 'Approve link', exact: true }).click();
 	await expect(request).toHaveCount(0);
 	await page.goto(address);
-	await expect(page.getByRole('link', { name: url, exact: true })).toBeVisible();
+	await expect(page.locator(`aside ol a[href="${url}"]`)).toBeVisible();
 });
 
 test('a member can withdraw a link suggestion without changing the published links', async ({ page }) => {
@@ -73,7 +73,7 @@ test('a member can withdraw a link suggestion without changing the published lin
 	await page.getByRole('button', { name: 'Submit for review', exact: true }).click();
 	await page.getByRole('button', { name: 'Withdraw link', exact: true }).click();
 	await expect(page.getByText('Your link is waiting for admin review.', { exact: true })).toHaveCount(0);
-	await expect(page.getByRole('link', { name: url, exact: true })).toHaveCount(0);
+	await expect(page.locator(`aside ol a[href="${url}"]`)).toHaveCount(0);
 	await expect(page).toHaveURL(address);
 });
 

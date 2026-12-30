@@ -235,7 +235,7 @@ test('an addon page shows its shared links and no admin controls', async ({ page
 	await page.goto('/addon/raidhelper');
 	await expect(page.getByRole('heading', { level: 1, name: 'RaidHelper' })).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'Links', exact: true })).toHaveCount(0);
-	await expect(page.getByRole('link', { name: /github.com\/.*\/RaidTracker$/ })).toBeVisible();
+	await expect(page.getByRole('link', { name: /^[^/]+\/RaidTracker$/ })).toBeVisible();
 
 	await expect(page.getByRole('link', { name: 'Log in to report this addon' })).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Edit' })).toHaveCount(0);
@@ -243,20 +243,16 @@ test('an addon page shows its shared links and no admin controls', async ({ page
 	await expect(page.getByRole('button', { name: 'Remove from group' })).toHaveCount(0);
 	// Who posted an entry is for admins.
 	await expect(page.getByText('Posted by')).toHaveCount(0);
-	const facts = page.locator('dl').filter({ hasText: 'Author' });
+	const facts = page.locator('aside ol > li');
 	await expect(facts).toHaveCount(3);
 	await expect(page.locator('aside').getByText('Last update', { exact: true })).toHaveCount(3);
 	await expect(facts.locator('time')).toHaveText(['2024-06-14', '2021-03-18', '2019-09-07']);
-	for (const link of await page.locator('aside ol > li').all()) {
-		await expect(link.getByText('Author', { exact: true })).toBeVisible();
-		await expect(link.getByText('Last update', { exact: true })).toBeVisible();
-	}
 	await expect(facts.getByRole('link', { name: '2024-06-14' })).toHaveAttribute('href', /\/RaidHelper\/commits\/HEAD$/);
 	await expect(facts.locator('time').first()).toHaveAttribute('datetime', '2024-06-14T14:00:48+00:00');
 	await expect(facts.getByText('Added', { exact: true })).toHaveCount(0);
 	await expect(facts.getByText('Updated', { exact: true })).toHaveCount(0);
 	await page.goto('/addon/member-map');
-	await expect(page.locator('dl').getByText('Unknown', { exact: true })).toBeVisible();
+	await expect(page.locator('aside').getByText('Last update unknown', { exact: true })).toHaveCount(1);
 });
 
 test('the footer leads to what the site is and what it stores', async ({ page }) => {

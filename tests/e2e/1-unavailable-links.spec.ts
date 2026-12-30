@@ -21,9 +21,9 @@ test('only the affected link is labelled unavailable, and recovery clears the la
  await expect(page.getByRole('heading', { level: 1, name: 'Availability Check' })).toBeVisible();
  const links = page.locator('aside ol > li');
  await expect(links).toHaveCount(2);
- await expect(links.filter({ has: page.getByRole('link', { name: missing, exact: true }) }).getByText('Currently unavailable', { exact: true })).toBeVisible();
- await expect(links.filter({ has: page.getByRole('link', { name: healthy, exact: true }) }).getByText('Currently unavailable', { exact: true })).toHaveCount(0);
- await expect(page.getByRole('link', { name: missing, exact: true })).toHaveAttribute('href', missing);
+ await expect(links.filter({ has: page.getByRole('link', { name: 'example/missing', exact: true }) }).getByText('Currently unavailable', { exact: true })).toBeVisible();
+ await expect(links.filter({ has: page.getByRole('link', { name: 'example/healthy', exact: true }) }).getByText('Currently unavailable', { exact: true })).toHaveCount(0);
+ await expect(page.getByRole('link', { name: 'example/missing', exact: true })).toHaveAttribute('href', missing);
  unavailable = false;
  await page.reload();
  await expect(page.getByRole('heading', { level: 1, name: 'Availability Check' })).toBeVisible();

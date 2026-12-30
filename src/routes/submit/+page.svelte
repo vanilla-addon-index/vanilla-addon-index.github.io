@@ -490,12 +490,12 @@
 			<h2 id="optional-details" class="section-title mt-8">Optional</h2>
 			<p class="mb-2 text-muted">Leave any of these empty.</p>
 			<fieldset class="panel space-y-4 p-4">
+				{#if editing}
 				<div class="grid gap-4 sm:grid-cols-2">
 					<div>
 						<label class="field-label" for="author">Addon author (optional)</label>
 						<input
 							id="author"
-							disabled={!!matched}
 							class="input"
 							maxlength="60"
 							placeholder="Creator’s name"
@@ -505,6 +505,7 @@
 						<p id="addon-author-hint" class="hint">Who created the addon. Leave blank if unknown.</p>
 					</div>
 				</div>
+				{/if}
 				{#if !matched && form.versions.length > 1}
 				<div>
 					<div class="flex items-baseline justify-between">

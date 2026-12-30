@@ -159,12 +159,12 @@ test('a matching name submits a link for review and never grants control of the 
  await page.getByLabel('Addon name', { exact: true }).fill('raidhelper');
  await expect(page.getByLabel('Description',{exact:true})).toBeDisabled();
  await expect(page.getByLabel('Category',{exact:true})).toBeDisabled();
- await expect(page.getByLabel('Addon author (optional)', { exact: true })).toBeDisabled();
+ await expect(page.getByLabel('Addon author (optional)', { exact: true })).toHaveCount(0);
  const url='https://gitlab.com/e2e/shared-fork';
  await page.getByLabel('Link to the addon').fill(url);
  await page.getByRole('button',{name:'Submit for review',exact:true}).click();
  await expect(page.getByRole('heading',{level:1,name:'RaidHelper'})).toBeVisible();
- await expect(page.getByRole('link',{name:url,exact:true})).toHaveCount(0);
+ await expect(page.locator(`a[href="${url}"]`)).toHaveCount(0);
  await expect(page.getByText('Your link is waiting for admin review.').first()).toBeVisible();
  await expect(page.getByRole('link',{name:'Edit',exact:true})).toHaveCount(0);
  await expect(page.getByRole('button',{name:'Delete',exact:true})).toHaveCount(0);

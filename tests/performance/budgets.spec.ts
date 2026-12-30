@@ -121,7 +121,7 @@ test('a published addon link includes its mirrors and skips the catalogue and Su
 	await page.goto(`/addon/${published.slug}`);
 	await expect(page.getByRole('heading', { name: published.name, exact: true })).toBeVisible();
 	await page.getByText('Mirrors (1)', { exact: true }).click();
-	await expect(page.getByRole('link', { name: mirror.url, exact: true })).toBeVisible();
+	await expect(page.locator(`aside a[href="${mirror.url}"]`)).toBeVisible();
 	await page.waitForLoadState('networkidle');
 	expect(traffic.apiRequests).toHaveLength(0);
 	expect(traffic.staticRequests).not.toContain(catalogue);

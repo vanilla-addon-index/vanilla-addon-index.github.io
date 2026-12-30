@@ -52,8 +52,7 @@ for (const locale of ['en-US', 'da-DK']) {
 			await expect(page.getByRole('heading', { level: 1, name: 'Group Main' })).toBeVisible();
 			await expect(page.locator('aside').getByText('Last update', { exact: true })).toHaveCount(2);
 			for (const [url, date, update] of [[source, '2023-01-01', pinnedUpdate], [secondary, detailDate, latest]] as const) {
-				const download = page.locator('aside ol > li').filter({ has: page.getByRole('link', { name: url, exact: true }) });
-				await expect(download.locator('dt')).toHaveText(['Author', 'Last update']);
+				const download = page.locator('aside ol > li').filter({ has: page.locator(`a[href="${url}"]`) });
 				await expect(download.getByRole('link', { name: date, exact: true })).toHaveAttribute('href', update.url);
 				await expect(download.locator('time')).toHaveAttribute('datetime', update.date);
 			}
