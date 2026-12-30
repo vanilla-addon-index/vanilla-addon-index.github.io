@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { searchAddons } from '#lib/addons.svelte.ts';
 	import { entryType } from '#lib/collections.ts';
+	import TypeBadge from '#lib/components/TypeBadge.svelte';
 	import { linkOwner } from '#lib/links.ts';
 	import type { Addon, EntryType } from '#lib/types.ts';
 
@@ -45,7 +46,7 @@
 </script>
 
 <!-- Find one addon among many by typing part of its name: the best few matches appear
-     underneath, each with who hosts it, since names repeat. The keyboard stays in the
+     underneath, each with who hosts it and which collection it is in, since names repeat. The keyboard stays in the
      text field: the arrow keys move through the matches and Enter takes one, which is how
      a screen reader expects a list of suggestions to work. -->
 <div class="relative">
@@ -78,8 +79,10 @@
 					]}
 					onclick={() => pick(addon)}
 				>
-					<span class="truncate">{addon.name}</span>
-					<span class="shrink-0 text-sm text-muted">{linkOwner(addon.repo_url)}</span>
+					<span class="min-w-0 truncate">{addon.name}</span>
+					<!-- A long owner gives way before the name does. -->
+					<span class="min-w-0 shrink-[4] truncate text-sm text-muted">{linkOwner(addon.repo_url)}</span>
+					{#if !type}<TypeBadge type={addon.entry_type} always class="ml-auto" />{/if}
 				</li>
 			{/each}
 		</ul>

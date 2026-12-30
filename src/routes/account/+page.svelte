@@ -134,7 +134,7 @@
 			<h2 id="account-posted" class="label">Your addons</h2>
 			<div class="panel addon-list">
 				{#each postedMatches as addon (addon.id)}
-					<AddonCard {addon} />
+					<AddonCard {addon} showType />
 				{:else}
 					<p class="px-3 py-8 text-center text-muted">{mine.length ? 'No posted addons match your search.' : 'You have not posted anything yet.'}</p>
 				{/each}
@@ -145,7 +145,7 @@
 					<h2 id="account-imports" class="label">Imports you approved · {imported.length}</h2>
 					<div class="panel addon-list">
 						{#each importedMatches as addon (addon.id)}
-							<AddonCard {addon} />
+							<AddonCard {addon} showType />
 						{:else}
 							<p class="px-3 py-8 text-center text-muted">No approved imports match your search.</p>
 						{/each}

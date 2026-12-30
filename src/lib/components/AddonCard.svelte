@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { entryHref } from '#lib/entry-href.ts';
+	import TypeBadge from '#lib/components/TypeBadge.svelte';
 	import { clientKind } from '#lib/client-kinds.ts';
 	import { formatUpdateDate, latestAddonCodeUpdate } from '#lib/addon-update.ts';
 	import type { Addon } from '#lib/types.ts';
@@ -16,8 +17,10 @@
 		// Another version in a group: indented under the group's main version, with a line down
 		// the indent joining them.
 		minor?: boolean;
+		// Marks DLL mods and Forever addons, for lists that mix the collections.
+		showType?: boolean;
 	};
-	let { addon, updateDate, preview = false, catalogueId, owner, minor = false }: Props = $props();
+	let { addon, updateDate, preview = false, catalogueId, owner, minor = false, showType = false }: Props = $props();
 
 	// The row shows where the description starts.
 	const blurb = $derived(addon.description.trim().split('\n')[0]);
@@ -52,6 +55,7 @@
 	</span>
 	<span class="contents sm:flex sm:items-center sm:justify-end sm:gap-4">
 		<span class="col-start-2 row-start-1 font-sans text-muted sm:col-start-auto sm:row-start-auto sm:text-right">
+			{#if showType}<TypeBadge type={addon.entry_type} class="mr-1.5" />{/if}
 			{addon.entry_type === 'dll' ? clientKind(addon.category) : addon.category}
 		</span>
 		<span class={[
