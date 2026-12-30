@@ -38,7 +38,7 @@ export default defineConfig(({ mode }) => {
 					mode: 'hash',
 					directives: {
 						'default-src': ['self'],
-						'script-src': ['self', 'https://static.cloudflareinsights.com/beacon.min.js'],
+						'script-src': ['self'],
 						'style-src': ['self'],
 						// No style="…" in the pages, with one exception that is the framework's own: the
 						// hidden line that tells a screen reader which page was opened. This is the hash
@@ -48,7 +48,7 @@ export default defineConfig(({ mode }) => {
 						'font-src': ['self'],
 						// Screenshots are loaded from wherever the poster keeps them.
 						'img-src': ['self', 'https:', 'data:'],
-						// The database and login service, README lookups, and Cloudflare analytics.
+						// The database and login service, and README lookups.
 						'connect-src': [
 							'self',
 							database,
@@ -56,8 +56,7 @@ export default defineConfig(({ mode }) => {
 							'https://gitlab.com',
 							'https://codeberg.org',
 							'https://gitea.com',
-							'https://turtle-wow.fandom.com',
-							'https://cloudflareinsights.com/cdn-cgi/rum'
+							'https://turtle-wow.fandom.com'
 						],
 						'object-src': ['none'],
 						'base-uri': ['self'],
