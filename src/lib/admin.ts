@@ -64,7 +64,7 @@ export interface TrashEntry {
 	reason: 'delete' | 'merge' | 'ban';
 	deleted_by_name: string | null;
 	deleted_at: string;
-	addon: Pick<Addon, 'slug' | 'description' | 'versions' | 'images' | 'category'>;
+	addon: Pick<Addon, 'slug' | 'description' | 'versions' | 'images' | 'category' | 'entry_type'>;
 }
 
 export interface UserRow {

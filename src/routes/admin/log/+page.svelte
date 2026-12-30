@@ -10,6 +10,7 @@
 	import AdminSidebarContent from '#lib/components/AdminSidebarContent.svelte';
 	import AdminNavigation from '#lib/components/AdminNavigation.svelte';
 	import ReviewQueueRow from '#lib/components/ReviewQueueRow.svelte';
+	import TypeBadge from '#lib/components/TypeBadge.svelte';
 	import { goto } from '$app/navigation';
 	import { tick } from 'svelte';
 	import { resolve } from '$app/paths';
@@ -449,7 +450,7 @@
 
 {#if filter.addonId || filter.by}
 	<p class="mb-2">
-		{#if filter.addonId}History of{' '}<span class="font-bold">{historyOf}</span>{/if}
+		{#if filter.addonId}History of{' '}<span class="font-bold">{historyOf}</span> <TypeBadge type={live(filter.addonId)?.entry_type} />{/if}
 		{#if filter.by}{filter.addonId ? ', by' : 'Everything done by'}{' '}<span class="font-bold">{filter.by}</span>{/if}
 		<button
 			class="ml-2 cursor-pointer text-sm text-muted hover:text-accent hover:underline"
@@ -483,7 +484,9 @@
 					{entry.actor_name ?? 'The system'}
 					<span class="font-normal text-muted">{actionText(entry)}</span>
 					{entry.action === 'user.autosuspend' ? entry.details?.reason : entry.subject}
+					{#if addon}<TypeBadge type={addon.entry_type} />{/if}
 					{actionTarget(entry)}
+					{#if actionTarget(entry)}<TypeBadge type={live(entry.details?.related_addon_id ?? null)?.entry_type} />{/if}
 					{#if entry.details?.addon_moved_to_trash}<span class="font-normal text-muted">and moved it to Trash</span>{/if}
 					{#if entry.details?.trashed}<span class="font-normal text-muted">and trashed their addons</span>{/if}
 				{/snippet}
@@ -520,7 +523,7 @@
 									<a href={entryHref(addon)} class="btn py-1">{canReviewGroup ? 'Review current grouping' : 'Open the addon'}</a>
 								{/if}
 								{#if related}
-									<a href={entryHref(related)} class="btn py-1">Open {related.name}</a>
+									<a href={entryHref(related)} class="btn py-1">Open {related.name} <TypeBadge type={related.entry_type} class="ml-1" /></a>
 								{/if}
 								{#if canEdit && addon}
 									<a class="btn py-1" href={resolve(`/submit?edit=${addon.slug}&review=${entry.id}`)}>Edit current addon</a>
