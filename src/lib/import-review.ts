@@ -1,5 +1,5 @@
 import { repositoryKey } from './links.ts';
-import type { Addon } from './types.ts';
+import type { Addon, EntryType } from './types.ts';
 import { WIKI } from './wiki.ts';
 
 /** Internal wiki pages need manual source-link review, regardless of other matches. */
@@ -14,6 +14,8 @@ export interface ReviewNote {
 	href?: string;
 	label: string;
 	value: string;
+	// The collection of the live page the note names.
+	type?: EntryType;
 	tone?: 'warning' | 'danger';
 }
 

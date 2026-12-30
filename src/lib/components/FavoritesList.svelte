@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { entryHref } from '#lib/entry-href.ts';
+	import TypeBadge from '#lib/components/TypeBadge.svelte';
 	import { auth } from '#lib/auth.svelte.ts';
 	import { store } from '#lib/addons.svelte.ts';
 	import { supabase } from '#lib/supabase.ts';
@@ -38,7 +39,10 @@
 				{#each matching as addon (addon.id)}
 					{@const date = formatUpdateDate(addon.code_update?.date)}
 					<li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border px-3 py-2 last:border-b-0">
-						<a class="font-bold hover:text-accent" href={entryHref(addon)}>{addon.name}</a>
+						<span class="flex min-w-0 items-center gap-2">
+							<a class="min-w-0 font-bold [overflow-wrap:anywhere] hover:text-accent" href={entryHref(addon)}>{addon.name}</a>
+							<TypeBadge type={addon.entry_type} />
+						</span>
 						<span class="text-sm text-muted">Last update:
 							{#if date}
 								<time class="text-fg" datetime={addon.code_update?.date}>{date}</time>

@@ -555,6 +555,8 @@
 									<AddonPicker
 										placeholder="Merge another addon’s links here…"
 										exclude={(other) => other.id === addon.id}
+										type={addon.entry_type ?? 'addon'}
+										inline
 										onpick={(other) => runTool('merge', () => mergeAddons(other.id, addon.id), `Merged ${other.name} into this page.`)}
 									/>
 								</fieldset>

@@ -1,5 +1,6 @@
 <script lang="ts">
  import type { Addon } from '#lib/types.ts';
+ import { COLLECTIONS, entryType } from '#lib/collections.ts';
  import type { LogEntry } from '#lib/admin.ts';
  let {entry, addons}: {entry:LogEntry;addons:Addon[]}=$props();
  const before=$derived(entry.details?.groups_before);
@@ -11,7 +12,9 @@
   const groups=new Map<string,string[]>();
   for(const row of rows) {
    const r=row as {id:number;group_id:number|null;is_main:boolean};
-   const name=addons.find(a=>a.id===r.id)?.name??'Unavailable addon';
+   const addon=addons.find(a=>a.id===r.id);
+   const type=entryType(addon?.entry_type);
+   const name=(addon?.name??'Unavailable addon')+(type==='addon'?'':` [${COLLECTIONS[type].badge}]`);
    const key=r.group_id===null?`alone-${r.id}`:String(r.group_id);
    groups.set(key,[...(groups.get(key)??[]),`${name}${r.is_main?' (main version)':r.group_id===null?' (ungrouped)':''}`]);
   }
