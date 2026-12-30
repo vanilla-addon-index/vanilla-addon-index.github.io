@@ -18,6 +18,10 @@ testing member, admin and owner behavior. The local login page offers the
 test accounts directly. `npm run local` wipes and reseeds the local backend each
 time; `npm run local:stop` stops it.
 
+`npm run local:catalogue` swaps the generated addons for the list published on the real
+site, which shows the admin panel's Possible duplicates tab on real names. It reads the public list
+and writes only to the local database. Run `npm run local` to return to the test data.
+
 `npm run dev` uses the hosted database on port 5173. Use `dev:local` for experiments.
 
 ## Checks

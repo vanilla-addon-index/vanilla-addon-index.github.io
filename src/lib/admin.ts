@@ -107,6 +107,7 @@ export const ACTION_TEXT: Record<string, string> = {
 	'group.suggest': 'suggested a group for',
 	'group.undo': 'undid a group change of',
 	'group.decline': 'declined to group',
+	'group.reopen': 'put back as a possible duplicate:',
 	'trash.purge': 'removed for good from the trash:',
 	'report.create': 'reported',
 	'report.handle': 'handled a report about',
@@ -163,6 +164,7 @@ export function actionTarget({ action, details }: LogEntry): string {
 	if (!details?.target) return '';
 	switch (action) {
 		case 'group.decline':
+		case 'group.reopen':
 		case 'group.suggest': return `with ${details.target}`;
 		case 'addon.merge': return `into ${details.target}`;
 		case 'addon.split': return `to ${details.target}`;
@@ -396,6 +398,8 @@ export interface Suggestion {
 	kind: 'user' | 'auto';
 	suggested_by_name: string | null;
 	status: 'pending' | 'accepted' | 'rejected';
+	// Only the owner can change such a decision.
+	rejected_by_owner: boolean;
 }
 
 /** Every suggestion ever made, decided or not: the decided ones say which pairs not to offer again. */
@@ -411,6 +415,10 @@ export const decideSuggestion = (id: number, accept: boolean) =>
 /** Turns down a pair the site spotted by itself, so it is not offered again. */
 export const dismissPair = (addonId: number, targetId: number) =>
 	call<null>('dismiss_pair', { addon: addonId, target: targetId });
+
+/** Offers a pair kept separate for review again. */
+export const reopenPair = (addonId: number, targetId: number) =>
+	call<null>('reopen_pair', { addon: addonId, target: targetId });
 
 /** Which repositories GitHub says are forks, and of what: link key -> key of the parent. */
 export async function loadForks() {
