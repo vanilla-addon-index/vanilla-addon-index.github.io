@@ -23,5 +23,5 @@ test('unpinning a download link is explicit in the log and leaves the link liste
 
 	await page.goto(addon);
 	const url = 'https://gitlab.com/e2e/' + name.replace(/\W+/g, '-');
-	await expect(page.locator('main').getByRole('link', { name: url, exact: true })).toBeVisible();
+	await expect(page.locator(`aside ol a[href="${url}"]`)).toBeVisible();
 });

@@ -30,6 +30,7 @@
 	import UserLink from '#lib/components/UserLink.svelte';
 	import { SITE_NAME } from '#lib/config.ts';
 	import { ask } from '#lib/confirm.svelte.ts';
+	import { linkLabel } from '#lib/link-label.ts';
 	import { linkAuthor } from '#lib/links.ts';
 	import { repositoryRoot } from '#lib/mirrors.ts';
 	import { listAddonMirrors, listInactiveMirrorDecisions, decideAddonMirror } from '#lib/admin.ts';
@@ -335,37 +336,31 @@
 						{const update = $derived(addon.link_code_updates?.[version.url] ?? (version.url === addon.repo_url ? addon.code_update : null))}
 						{const date = $derived(formatUpdateDate(update?.date))}
 						{const sourceMirrors = $derived(mirrors.filter(mirror => mirror.source === version.url))}
-						<li class="border-b border-border px-3 py-3 last:border-b-0">
-							<a
-								href={version.url}
-								target="_blank"
-								rel="noopener nofollow"
-								class="break-all text-accent hover:underline"
-							>
-								{version.url}
-							</a>
+						{const label = $derived(linkLabel(version.url))}
+						<!-- The name already says whose repository it is; only a different author needs saying. -->
+						{const author = $derived(!addon.shared && addon.author.toLowerCase() !== linkAuthor(version.url).toLowerCase() ? addon.author : '')}
+						<li class="border-b border-border px-3 py-2 last:border-b-0">
+							<a href={version.url} target="_blank" rel="noopener nofollow" title={version.url} class="text-accent [overflow-wrap:anywhere] hover:underline">{label.name}</a>
 							{#if addon.unavailable_links?.includes(version.url)}<p class="text-sm text-danger">Currently unavailable</p>{/if}
-							{#if version.note}<p class="text-sm">{version.note}</p>{/if}
-                            <dl class="mt-2 space-y-1 text-sm">
-                                <div class="flex justify-between gap-4"><dt class="shrink-0 text-muted">Author</dt><dd class="min-w-0 break-words text-right">{(!addon.shared ? addon.author : '') || linkAuthor(version.url) || 'Unknown'}</dd></div>
-								<div class="flex justify-between gap-4">
-									<dt class="shrink-0 text-muted">Last update</dt>
-									<dd>
-										{#if update && date}
-											<a href={update.url} target="_blank" rel="noopener noreferrer" class="text-accent hover:underline" title="View commit history"><time datetime={update.date}>{date}</time></a>
-										{:else}
-											<span class="text-muted">Unknown</span>
-										{/if}
-									</dd>
-								</div>
-                            </dl>
-                            {#if addon.pinned_link === version.url}<span class="text-sm text-accent">Pinned</span>{/if}
+							{#if version.note}<p class="text-sm break-words">{version.note}</p>{/if}
+							<div class="flex justify-between gap-3 text-sm text-muted">
+								<span class="min-w-0 [overflow-wrap:anywhere]">{label.host}{#if author}{' · by '}<span>{author}</span>{/if}{#if addon.pinned_link === version.url}{' · '}<span class="text-accent">Pinned</span>{/if}</span>
+								<span class="shrink-0 tabular-nums">
+									{#if update && date}
+										<span class="sr-only">Last update</span>
+										<a href={update.url} target="_blank" rel="noopener noreferrer" class="hover:text-accent hover:underline" title="Last update: view commit history"><time datetime={update.date}>{date}</time></a>
+									{:else}
+										<span title="Last update unknown"><span aria-hidden="true">—</span><span class="sr-only">Last update unknown</span></span>
+									{/if}
+								</span>
+							</div>
 							{#if sourceMirrors.length}
-								<details class="mt-2 text-sm text-muted">
+								<details class="mt-1 text-sm text-muted">
 									<summary class="cursor-pointer hover:text-accent">Mirrors ({sourceMirrors.length})</summary>
 									<ul class="space-y-1 pl-4 pt-1">
 										{#each sourceMirrors as mirror (mirror.url)}
-											<li><a class="break-all text-accent hover:underline" href={mirror.url} target="_blank" rel="noopener nofollow">{mirror.url}</a></li>
+											{const label = $derived(linkLabel(mirror.url))}
+											<li><a class="text-accent [overflow-wrap:anywhere] hover:underline" href={mirror.url} title={mirror.url} target="_blank" rel="noopener nofollow">{label.name}</a> <span>{label.host}</span></li>
 										{/each}
 									</ul>
 								</details>
@@ -374,8 +369,11 @@
 						</li>
 					{/each}
 					{#each mirrors.filter(mirror => !addon.versions.some(version => version.url === mirror.source)) as mirror (mirror.url)}
-						<li class="px-3 py-3 text-sm"><a href={mirror.url} target="_blank" rel="noopener nofollow" class="break-all text-accent hover:underline">{mirror.url}</a>
-							<span class="block text-muted">Mirror link</span></li>
+						{const label = $derived(linkLabel(mirror.url))}
+						<li class="border-b border-border px-3 py-2 last:border-b-0">
+							<a href={mirror.url} title={mirror.url} target="_blank" rel="noopener nofollow" class="text-accent [overflow-wrap:anywhere] hover:underline">{label.name}</a>
+							<div class="flex justify-between gap-3 text-sm text-muted"><span>{label.host}</span><span>Mirror link</span></div>
+						</li>
 					{/each}
 				</ol>
 			</div>

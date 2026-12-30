@@ -37,7 +37,7 @@ test('wiki download links appear as ordinary import cards and group through norm
 	await expect(page.locator('[data-entry]')).toHaveCount(0);
 	await page.goto(`/addon/${name.toLowerCase()}`);
 	await expect(page.getByRole('heading',{level:1,name})).toBeVisible();
-	await expect(page.getByRole('link',{name:`https://github.com/wiki-recommended/${name}`,exact:true})).toBeVisible();
+	await expect(page.getByRole('link',{name:`wiki-recommended/${name}`,exact:true})).toBeVisible();
 });
 
 test('unreadable articles remain visible with a paste fallback',async({page})=>{

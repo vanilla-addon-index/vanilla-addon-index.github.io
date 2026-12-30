@@ -199,8 +199,8 @@
 			</li>
 			<li>Nothing harmful, nothing illegal, no advertising, and no entry made to mislead.</li>
 			<li>
-				You do not have to be the addon's author. Name the author where you know who it is, and
-				write the description in your own words.
+				You do not have to be the addon's author. Write the description in your
+				own words.
 			</li>
 			<li>
 				What you write in an entry, its name and description, you release under
