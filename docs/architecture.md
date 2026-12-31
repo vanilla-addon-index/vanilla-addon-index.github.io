@@ -53,6 +53,15 @@ Accepted edits use the normal reversible audit path. Restore recovers contributo
 access and link ownership too; deleting an account removes its participation and
 private proposals. Banned accounts cannot propose, withdraw or remove links.
 
+The admin **Possible duplicates** tab suggests pages that may be versions of one addon.
+[duplicates.ts](../src/lib/duplicates.ts) compares names, descriptions and GitHub fork
+parents in the admin's browser, and never changes an entry by itself. Extensions and
+data packs are often named like the addon they need, so an admin merges each pair or
+keeps it separate. Pairs kept separate are stored in `group_suggestions` and are not
+suggested again until someone puts them back for review.
+As with rejected imports, only the owner can put back or merge a pair the owner kept
+separate; the database enforces this. The count on the tab leaves out probable extensions.
+
 ## Reading the addon list
 
 ```text

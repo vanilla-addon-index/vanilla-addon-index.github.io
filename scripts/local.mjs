@@ -8,16 +8,18 @@
 //   node scripts/local.mjs down    stop it
 //   node scripts/local.mjs demo-admin   add preview data without resetting the database
 //   node scripts/local.mjs demo-forever add Forever collection preview entries
+//   node scripts/local.mjs demo-catalogue swap the generated addons for those published on the real site
 //
 // Needs Docker. `npm run dev:local` then serves the site against it on port 5174, where
 // the login page offers one account of each kind. See src/lib/local-accounts.ts.
 import { execSync, spawnSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
-import { CATEGORIES } from '../src/lib/config.ts';
+import { CATEGORIES, SITE_URL } from '../src/lib/config.ts';
 import { LOCAL_ACCOUNTS, LOCAL_PASSWORD } from '../src/lib/local-accounts.ts';
 import { dllDemoSql } from './local-dll-demo.mjs';
 import { foreverDemoSql } from './local-forever-demo.mjs';
 import { adminDemoSql } from './local-admin-demo.mjs';
+import { catalogueSql, duplicatesDemoSql } from './local-duplicates-demo.mjs';
 import { logDemoSql } from './local-log-demo.mjs';
 
 // The site only needs the database, the API and the login service.
@@ -197,6 +199,7 @@ function seedAdminDemo() {
 	sql(adminDemoSql, 'adding local admin demo fixtures');
 	sql(logDemoSql, 'adding local log demo fixtures');
 	sql(foreverDemoSql(), 'adding local Forever demo entries');
+	sql(duplicatesDemoSql(), 'adding local Duplicates demo entries');
 	console.log('Local admin demo data is ready. Existing entries were preserved.');
 }
 
@@ -237,10 +240,16 @@ if (command === 'up') {
 } else if (command === 'demo-forever') {
 	sql(foreverDemoSql(), 'adding local Forever demo entries');
 	console.log('Local Forever demo entries added. Existing data was preserved.');
+} else if (command === 'demo-catalogue') {
+	// The public list, read like any visitor would; it only goes into the local database.
+	const response = await fetch(`${SITE_URL}/addons.json`);
+	if (!response.ok) throw new Error(`The published list could not be read: ${response.status}`);
+	const added = sql(catalogueSql(await response.json()), 'adding the published addons').trim();
+	console.log(`Published addons added: ${added}. Those whose name or link is taken by other test data were skipped.`);
 } else if (command === 'demo-dates') {
 	seedCodeDates();
 	console.log('Local addon update dates filled in.');
 } else {
-	console.log('Usage: node scripts/local.mjs up [--demo] | reset [--demo] | down | demo-admin | demo-dll | demo-forever | demo-dates');
+	console.log('Usage: node scripts/local.mjs up [--demo] | reset [--demo] | down | demo-admin | demo-dll | demo-forever | demo-catalogue | demo-dates');
 	process.exit(1);
 }
