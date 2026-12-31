@@ -170,6 +170,8 @@ test('opening and paging the admin import queue uses bounded reads', async ({ pa
 		switch (url.pathname) {
 			case '/rest/v1/profiles': return { username: 'Fixture Admin' };
 			case '/rest/v1/rpc/my_role': return { admin: true };
+			case '/rest/v1/group_suggestions':
+			case '/rest/v1/repo_stats': return [];
 			case '/rest/v1/rpc/admin_badge_counts': return { imports: imports.length, reports: 0, edits: 0 };
 			case '/rest/v1/rpc/import_review_counts':
 				return {
@@ -192,8 +194,10 @@ test('opening and paging the admin import queue uses bounded reads', async ({ pa
 	const entries = page.locator('[data-entry]');
 	await expect(entries).toHaveCount(50);
 	await page.waitForLoadState('networkidle');
+	// The last two are for the count on the Possible duplicates tab. Only admins load them.
 	const expected = [addonApi, addonApi, importApi, '/rest/v1/profiles',
-		'/rest/v1/rpc/my_role', '/rest/v1/rpc/admin_badge_counts', '/rest/v1/rpc/import_review_counts'];
+		'/rest/v1/rpc/my_role', '/rest/v1/rpc/admin_badge_counts', '/rest/v1/rpc/import_review_counts',
+		'/rest/v1/group_suggestions', '/rest/v1/repo_stats'];
 	expect(traffic.apiRequests.map(url => url.pathname).sort()).toEqual(expected.sort());
 	const addonReads = traffic.apiRequests.filter(url => url.pathname === addonApi);
 	expect(addonReads.map(url => Number(url.searchParams.get('offset')))).toEqual([0, 1000]);
