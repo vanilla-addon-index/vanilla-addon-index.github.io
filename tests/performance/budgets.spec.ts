@@ -33,7 +33,7 @@ async function measure(page: Page, reply: (url: URL) => unknown = () => undefine
 			return route.continue();
 		}
 		if (url.origin !== SUPABASE) {
-			// Analytics and external media are outside the site's payload budget.
+			// External media is outside the site's payload budget.
 			if (url.pathname.startsWith('/rest/v1/') || url.hostname.endsWith('.supabase.co')) unexpected.push(url.href);
 			return route.abort('blockedbyclient');
 		}

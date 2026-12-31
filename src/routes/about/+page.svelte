@@ -106,11 +106,6 @@
 				Your browser keeps a copy of the addon list so the next visit loads at once.
 			</li>
 			<li>
-				The site uses Cloudflare Web Analytics to measure visits and page performance.
-				{@render out('https://www.cloudflare.com/web-analytics/', 'Cloudflare Web Analytics')}
-				does not use cookies.
-			</li>
-			<li>
 				The pages are served by GitHub Pages, and screenshots are loaded straight from wherever
 				the poster hosts them. Like any web server, those see your IP address. The site tells
 				screenshot hosts nothing about which page you came from.

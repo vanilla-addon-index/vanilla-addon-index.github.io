@@ -20,13 +20,6 @@ test('the site background paints even while app scripts are still loading', asyn
 		.toBe('rgba(0, 0, 0, 0)');
 });
 
-test('blocking analytics does not prevent the front page from loading', async ({ page }) => {
-	await page.route('https://static.cloudflareinsights.com/**', route => route.abort('blockedbyclient'));
-	await page.goto('/');
-	await expect(page.getByRole('group', { name: 'Collection' }).first()).toBeVisible();
-	await expect(page.getByRole('searchbox', { name: 'Search addons', exact: true })).toBeVisible();
-});
-
 test('About skips the catalogue and a direct entry without published data asks for one row', async ({ page }) => {
 	const addonsRequests: URL[] = [];
 	let snapshots = 0;

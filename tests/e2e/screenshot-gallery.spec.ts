@@ -21,7 +21,6 @@ test('screenshots wait until nearby, appear independently, and keep the viewer o
 		similar_addons: 'More addons'
 	}] }));
 	await page.route('**/rest/v1/rpc/addon_mirrors', route => route.fulfill({ json: [] }));
-	await page.route('https://static.cloudflareinsights.com/**', route => route.abort());
 	let proxyRequests = 0;
 	await page.route('https://camo.githubusercontent.com/**', route => {
 		proxyRequests++;
